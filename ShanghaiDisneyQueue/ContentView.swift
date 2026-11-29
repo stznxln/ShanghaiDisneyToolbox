@@ -66,6 +66,8 @@ struct AttractionRow: View {
     @EnvironmentObject private var store: QueueStore
     let attraction: Attraction
 
+    @State private var showingEndConfirm = false
+
     private var isCurrent: Bool { store.isQueueing(attraction) }
     private var canStart: Bool { !store.isQueueing }
 
@@ -89,6 +91,20 @@ struct AttractionRow: View {
                     Text("排队中")
                         .font(.caption)
                         .foregroundStyle(.red)
+                }
+                Button("停止并保存") {
+                    showingEndConfirm = true
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .tint(.red)
+                .alert("结束排队？", isPresented: $showingEndConfirm) {
+                    Button("取消", role: .cancel) { }
+                    Button("结束并保存记录", role: .destructive) {
+                        store.endQueue()
+                    }
+                } message: {
+                    Text("将保存一条记录：\(attraction.name)，排队 \(DurationFormatter.shortString(from: store.elapsed))。")
                 }
             } else {
                 Button(canStart ? "开始排队" : "排队中") {
