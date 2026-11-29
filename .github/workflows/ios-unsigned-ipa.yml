@@ -44,11 +44,9 @@ jobs:
       - name: Select Xcode
         run: |
           ls /Applications | grep -i xcode
-          sudo xcode-select -s /Applications/Xcode_16.2.app/Contents/Developer || \
+          sudo xcode-select -s /Applications/Xcode_16.4.app/Contents/Developer || \
             sudo xcode-select -s $(ls -d /Applications/Xcode*.app | head -n 1)/Contents/Developer
           xcodebuild -version
-      - name: Install iOS simulator runtime (actool needs it for the asset catalog)
-        run: sudo xcodebuild -downloadPlatform iOS
 
       - name: Build .app (unsigned)
         run: |
