@@ -1,0 +1,284 @@
+import SwiftUI
+
+struct ContentView: View {
+    @EnvironmentObject private var store: QueueStore
+
+    var body: some View {
+        TabView {
+            QueueListView()
+                .tabItem {
+                    Label("排队", systemImage: "list.bullet")
+                }
+
+            HistoryView()
+                .tabItem {
+                    Label("已玩记录", systemImage: "clock.arrow.circlepath")
+                }
+        }
+    }
+}
+
+// MARK: - Queue list
+
+struct QueueListView: View {
+    @EnvironmentObject private var store: QueueStore
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if let session = store.currentSession {
+                    Section {
+                        NavigationLink {
+                            QueueDetailView(attraction: session.attraction)
+                        } label: {
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text("正在排队")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                                Text(session.attraction.name)
+                                    .font(.headline)
+                                Text(DurationFormatter.string(from: store.elapsed))
+                                    .font(.system(size: 34, weight: .bold, design: .monospaced))
+                                    .contentTransition(.numericText())
+                                Text("开始于 \(session.startDate, format: .dateTime.hour().minute())")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                            .padding(.vertical, 4)
+                        }
+                    }
+                }
+
+                ForEach(AttractionData.lands, id: \.self) { land in
+                    Section(land) {
+                        ForEach(AttractionData.attractions(in: land)) { attraction in
+                            AttractionRow(attraction: attraction)
+                        }
+                    }
+                }
+            }
+            .navigationTitle("上海迪士尼排队")
+        }
+    }
+}
+
+struct AttractionRow: View {
+    @EnvironmentObject private var store: QueueStore
+    let attraction: Attraction
+
+    private var isCurrent: Bool { store.isQueueing(attraction) }
+    private var canStart: Bool { !store.isQueueing }
+
+    var body: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(attraction.name)
+                    .font(.body)
+                Text(attraction.type)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            Spacer()
+
+            if isCurrent {
+                VStack(alignment: .trailing, spacing: 4) {
+                    Text(DurationFormatter.string(from: store.elapsed))
+                        .font(.system(.body, design: .monospaced, weight: .semibold))
+                        .foregroundStyle(.red)
+                    Text("排队中")
+                        .font(.caption)
+                        .foregroundStyle(.red)
+                }
+            } else {
+                Button(canStart ? "开始排队" : "排队中") {
+                    store.startQueue(for: attraction)
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .disabled(!canStart)
+            }
+        }
+        .contentShape(Rectangle())
+    }
+}
+
+// MARK: - Queue detail (big timer + end button)
+
+struct QueueDetailView: View {
+    @EnvironmentObject private var store: QueueStore
+    @Environment(\.dismiss) private var dismiss
+    let attraction: Attraction
+
+    @State private var showingEndConfirm = false
+
+    var body: some View {
+        VStack(spacing: 24) {
+            Spacer()
+
+            VStack(spacing: 8) {
+                Text(attraction.land)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                Text(attraction.name)
+                    .font(.title2)
+                    .bold()
+                    .multilineTextAlignment(.center)
+                Text(attraction.type)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            if let session = store.currentSession, session.attraction == attraction {
+                Text(DurationFormatter.string(from: store.elapsed))
+                    .font(.system(size: 64, weight: .bold, design: .monospaced))
+                    .contentTransition(.numericText())
+                Text("开始于 \(session.startDate, format: .dateTime.month().day().hour().minute())")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+
+                Button(role: .destructive) {
+                    showingEndConfirm = true
+                } label: {
+                    Text("结束排队")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(.red)
+                .padding(.horizontal)
+                .alert("结束排队？", isPresented: $showingEndConfirm) {
+                    Button("取消", role: .cancel) { }
+                    Button("结束并保存记录", role: .destructive) {
+                        store.endQueue()
+                        dismiss()
+                    }
+                } message: {
+                    Text("将保存一条记录：\(attraction.name)，排队 \(DurationFormatter.shortString(from: store.elapsed))。")
+                }
+            } else {
+                Text("当前没有在排这个项目")
+                    .foregroundStyle(.secondary)
+            }
+
+            Spacer()
+        }
+        .padding()
+        .navigationTitle("排队计时")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+// MARK: - History + stats
+
+struct HistoryView: View {
+    @EnvironmentObject private var store: QueueStore
+    @State private var showingClearConfirm = false
+
+    private var dateFormatter: DateFormatter {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "zh_CN")
+        formatter.dateFormat = "M月d日 HH:mm"
+        return formatter
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    HStack(spacing: 0) {
+                        StatCell(title: "玩了", value: "\(store.totalCount)", unit: "个项目")
+                        Divider()
+                        StatCell(title: "累计排队", value: DurationFormatter.shortString(from: store.totalDuration), unit: "")
+                        Divider()
+                        StatCell(title: "平均排队", value: DurationFormatter.shortString(from: store.averageDuration), unit: "")
+                        Divider()
+                        StatCell(title: "最长一次", value: DurationFormatter.shortString(from: store.longestDuration), unit: "")
+                    }
+                }
+
+                if store.records.isEmpty {
+                    Section {
+                        VStack(spacing: 8) {
+                            Text("还没有已玩记录")
+                                .font(.headline)
+                            Text("去“排队”页选一个项目，开始排队，排到后点“结束排队”，这里就会出现记录。")
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                                .multilineTextAlignment(.center)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                    }
+                } else {
+                    Section("全部记录（按时间倒序）") {
+                        ForEach(store.records) { record in
+                            VStack(alignment: .leading, spacing: 4) {
+                                HStack {
+                                    Text(record.attractionName)
+                                        .font(.body)
+                                    Spacer()
+                                    Text(DurationFormatter.string(from: record.duration))
+                                        .font(.system(.body, design: .monospaced, weight: .semibold))
+                                }
+                                HStack {
+                                    Text(record.land)
+                                    Text(dateFormatter.string(from: record.startDate))
+                                    Text("— \(dateFormatter.string(from: record.endDate))")
+                                }
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                            }
+                        }
+                        .onDelete(perform: store.deleteRecord)
+                    }
+                }
+            }
+            .navigationTitle("已玩记录")
+            .toolbar {
+                if !store.records.isEmpty {
+                    Button("清空") {
+                        showingClearConfirm = true
+                    }
+                }
+            }
+            .alert("清空全部记录？", isPresented: $showingClearConfirm) {
+                Button("取消", role: .cancel) { }
+                Button("清空", role: .destructive) {
+                    store.clearAllRecords()
+                }
+            } message: {
+                Text("将删除全部 \(store.totalCount) 条记录，这个操作不能撤销。")
+            }
+        }
+    }
+}
+
+struct StatCell: View {
+    let title: String
+    let value: String
+    let unit: String
+
+    var body: some View {
+        VStack(spacing: 4) {
+            Text(title)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            Text(value)
+                .font(.headline)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            if !unit.isEmpty {
+                Text(unit)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+}
+
+#Preview {
+    ContentView()
+        .environmentObject(QueueStore())
+}
