@@ -1,0 +1,91 @@
+# Unsigned iOS IPA build on cloud macOS (GitHub Actions)
+# ---------------------------------------------------------------------------
+# Project: ShanghaiDisneyQueue (native SwiftUI, iOS 17.0+, Swift 5)
+# Muse's own computer is Linux (no Xcode), so the build runs on a free
+# GitHub-hosted macOS runner instead and uploads the unsigned .ipa as an
+# artifact for the user to download and sign themselves.
+#
+# Trigger: push to main, or manual run from Actions -> "Build unsigned IPA".
+#
+# Costs: public repos are free/unlimited on GitHub Actions; private repos get
+# a monthly free allowance (macOS runners run at 10x the Linux minute rate,
+# roughly ~193 macOS minutes/month on the free tier).
+#
+# Notes / limits:
+# - This builds WITHOUT signing (CODE_SIGNING_ALLOWED=NO). The .ipa will
+#   NOT install as-is; the user signs it themselves afterwards.
+# - No App Store submission: from 2026-04-28 Apple requires Xcode 26 /
+#   iOS 26 SDK for submissions; self-signed installs are unaffected.
+# - Xcode version is pinned via `macos-15` + xcode-select; if the project
+#   needs a different Xcode, change the DEVELOPER_DIR path (list available
+#   versions at https://github.com/actions/runner-images).
+# ---------------------------------------------------------------------------
+
+name: Build unsigned IPA
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  PROJECT_OR_WORKSPACE: "ShanghaiDisneyQueue.xcodeproj"
+  SCHEME: "ShanghaiDisneyQueue"
+  CONFIGURATION: "Release"
+  IS_WORKSPACE: "false"
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          ls /Applications | grep -i xcode
+          sudo xcode-select -s /Applications/Xcode_16.2.app/Contents/Developer || \
+            sudo xcode-select -s $(ls -d /Applications/Xcode*.app | head -n 1)/Contents/Developer
+          xcodebuild -version
+
+      - name: Build .app (unsigned)
+        run: |
+          set -e
+          if [ "$IS_WORKSPACE" = "true" ]; then
+            xcodebuild -workspace "$PROJECT_OR_WORKSPACE" \
+              -scheme "$SCHEME" \
+              -configuration "$CONFIGURATION" \
+              -sdk iphoneos \
+              -destination "generic/platform=iOS" \
+              CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO \
+              build
+          else
+            xcodebuild -project "$PROJECT_OR_WORKSPACE" \
+              -scheme "$SCHEME" \
+              -configuration "$CONFIGURATION" \
+              -sdk iphoneos \
+              -destination "generic/platform=iOS" \
+              CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO \
+              build
+          fi
+
+      - name: Package unsigned .ipa
+        run: |
+          set -e
+          APP_PATH=$(find ~/Library/Developer/Xcode/DerivedData -name "*.app" -type d \
+            -path "*Build/Products/$CONFIGURATION-iphoneos/*" | head -n 1)
+          echo "Found .app: $APP_PATH"
+          test -n "$APP_PATH"
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/
+          IPA_NAME="$(basename "$APP_PATH" .app).ipa"
+          zip -r "$IPA_NAME" Payload
+          echo "IPA_NAME=$IPA_NAME" >> "$GITHUB_ENV"
+          ls -lh "$IPA_NAME"
+
+      - name: Upload unsigned .ipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-ipa
+          path: ${{ env.IPA_NAME }}
+          if-no-files-found: error
