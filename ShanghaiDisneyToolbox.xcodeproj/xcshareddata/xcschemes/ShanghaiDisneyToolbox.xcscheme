@@ -16,7 +16,7 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "111111111111111111111102"
-               BuildableName = "ShanghaiDisneyToolbox.app"
+               BuildableName = "com.stznxln.ShanghaiDisneyQueue.app"
                BlueprintName = "ShanghaiDisneyToolbox"
                ReferencedContainer = "container:ShanghaiDisneyToolbox.xcodeproj">
             </BuildableReference>
@@ -35,7 +35,7 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "111111111111111111111102"
-               BuildableName = "ShanghaiDisneyToolbox.app"
+               BuildableName = "com.stznxln.ShanghaiDisneyQueue.app"
                BlueprintName = "ShanghaiDisneyToolbox"
                ReferencedContainer = "container:ShanghaiDisneyToolbox.xcodeproj">
             </BuildableReference>
@@ -57,7 +57,7 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "111111111111111111111102"
-            BuildableName = "ShanghaiDisneyToolbox.app"
+            BuildableName = "com.stznxln.ShanghaiDisneyQueue.app"
             BlueprintName = "ShanghaiDisneyToolbox"
             ReferencedContainer = "container:ShanghaiDisneyToolbox.xcodeproj">
          </BuildableReference>
@@ -74,7 +74,7 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "111111111111111111111102"
-            BuildableName = "ShanghaiDisneyToolbox.app"
+            BuildableName = "com.stznxln.ShanghaiDisneyQueue.app"
             BlueprintName = "ShanghaiDisneyToolbox"
             ReferencedContainer = "container:ShanghaiDisneyToolbox.xcodeproj">
          </BuildableReference>

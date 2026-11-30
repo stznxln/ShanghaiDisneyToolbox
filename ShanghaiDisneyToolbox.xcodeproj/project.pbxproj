@@ -28,7 +28,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
-		111111111111111111111106 /* ShanghaiDisneyToolbox.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ShanghaiDisneyToolbox.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		111111111111111111111106 /* com.stznxln.ShanghaiDisneyQueue.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = com.stznxln.ShanghaiDisneyQueue.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		111111111111111111111107 /* DisneyQueueApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DisneyQueueApp.swift; sourceTree = "<group>"; };
 		111111111111111111111108 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
 		111111111111111111111109 /* QueueStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QueueStore.swift; sourceTree = "<group>"; };
@@ -96,7 +96,7 @@
 		111111111111111111111105 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				111111111111111111111106 /* ShanghaiDisneyToolbox.app */,
+				111111111111111111111106 /* com.stznxln.ShanghaiDisneyQueue.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -117,8 +117,8 @@
 			dependencies = (
 			);
 			name = ShanghaiDisneyToolbox;
-			productName = ShanghaiDisneyToolbox;
-			productReference = 111111111111111111111106 /* ShanghaiDisneyToolbox.app */;
+			productName = com.stznxln.ShanghaiDisneyQueue;
+			productReference = 111111111111111111111106 /* com.stznxln.ShanghaiDisneyQueue.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -335,7 +335,7 @@
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.stznxln.ShanghaiDisneyQueue;
 				INFOPLIST_KEY_CFBundleDisplayName = "迪士尼工具箱";
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_NAME = com.stznxln.ShanghaiDisneyQueue;
 				SWIFT_EMBED_LIBRARIES_WITH_INSTALL = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;
@@ -364,7 +364,7 @@
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.stznxln.ShanghaiDisneyQueue;
 				INFOPLIST_KEY_CFBundleDisplayName = "迪士尼工具箱";
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_NAME = com.stznxln.ShanghaiDisneyQueue;
 				SWIFT_EMBED_LIBRARIES_WITH_INSTALL = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;
