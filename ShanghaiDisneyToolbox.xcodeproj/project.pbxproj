@@ -182,14 +182,14 @@
 				222222222222222222222216 /* CollectionView.swift in Sources */,
 				222222222222222222222217 /* ExpenseViews.swift in Sources */,
 				222222222222222222222218 /* PlanView.swift in Sources */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 				333333333333333333333211 /* GlassEffect.swift in Sources */,
 				333333333333333333333212 /* TripStore.swift in Sources */,
 				333333333333333333333213 /* PassStore.swift in Sources */,
 				333333333333333333333214 /* PassViews.swift in Sources */,
 				333333333333333333333215 /* TripViews.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin XCBuildConfiguration section */
