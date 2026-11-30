@@ -14,8 +14,24 @@ final class CollectionStore: ObservableObject {
     var currentTripId: UUID?
 
     private let checkinsKey = "shanghaiDisneyQueue.checkins"
+    private let checkinsFilename = "checkins.json"
     private let defaults = UserDefaults.standard
     private let photoFolder = "CheckinPhotos"
+    private var folderObserver: NSObjectProtocol?
+
+    init() {
+        folderObserver = NotificationCenter.default.addObserver(
+            forName: DataFolderManager.folderDidChangeNotification,
+            object: nil, queue: .main
+        ) { [weak self] _ in self?.reload() }
+        load()
+    }
+
+    deinit {
+        if let folderObserver {
+            NotificationCenter.default.removeObserver(folderObserver)
+        }
+    }
 
     var totalCount: Int { AttractionData.all.count }
 
@@ -127,36 +143,32 @@ final class CollectionStore: ObservableObject {
         save()
     }
 
-    // MARK: - iCloud sync
-
-    /// Replaces or inserts a check-in received from iCloud (matched by
-    /// id, not by attraction — the cloud copy is authoritative here).
-    func syncUpsert(_ checkin: Checkin) {
-        if let index = checkins.firstIndex(where: { $0.id == checkin.id }) {
-            checkins[index] = checkin
-        } else {
-            checkins.append(checkin)
-        }
-        save()
-    }
-
-    func syncDelete(id: UUID) {
-        guard let index = checkins.firstIndex(where: { $0.id == id }) else { return }
-        ImageStore.delete(folder: photoFolder, filename: checkins[index].photoFilename)
-        checkins.remove(at: index)
-        save()
-    }
-
-    // MARK: - Persistence (UserDefaults + Codable JSON)
+    // MARK: - Persistence (JSON files in the data folder)
 
     private func save() {
         guard let data = try? JSONEncoder().encode(checkins) else { return }
-        defaults.set(data, forKey: checkinsKey)
-        CloudSyncManager.shared.markDirty()
+        try? data.write(to: DataFolderManager.shared.fileURL(checkinsFilename), options: .atomic)
     }
 
     private func load() {
-        guard let data = defaults.data(forKey: checkinsKey),
+        if let data = try? Data(contentsOf: DataFolderManager.shared.fileURL(checkinsFilename)),
+           let decoded = try? JSONDecoder().decode([Checkin].self, from: data) {
+            checkins = decoded
+            return
+        }
+        // Legacy: check-ins still in UserDefaults. Migrate once, then drop.
+        if let data = defaults.data(forKey: checkinsKey),
+           let decoded = try? JSONDecoder().decode([Checkin].self, from: data) {
+            checkins = decoded
+            save()
+            defaults.removeObject(forKey: checkinsKey)
+        }
+    }
+
+    /// Re-reads check-ins from the data folder. No-op if the file is
+    /// missing — the in-memory data stays.
+    func reload() {
+        guard let data = try? Data(contentsOf: DataFolderManager.shared.fileURL(checkinsFilename)),
               let decoded = try? JSONDecoder().decode([Checkin].self, from: data) else { return }
         checkins = decoded
     }

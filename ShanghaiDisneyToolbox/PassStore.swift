@@ -10,10 +10,23 @@ final class PassStore: ObservableObject {
 
     private let passesKey = "shanghaiDisneyQueue.passes"
     private let visitsKey = "shanghaiDisneyQueue.passVisits"
+    private let passesFilename = "passes.json"
+    private let visitsFilename = "passVisits.json"
     private let defaults = UserDefaults.standard
+    private var folderObserver: NSObjectProtocol?
 
     init() {
+        folderObserver = NotificationCenter.default.addObserver(
+            forName: DataFolderManager.folderDidChangeNotification,
+            object: nil, queue: .main
+        ) { [weak self] _ in self?.reload() }
         load()
+    }
+
+    deinit {
+        if let folderObserver {
+            NotificationCenter.default.removeObserver(folderObserver)
+        }
     }
 
     // MARK: - Passes
@@ -42,29 +55,6 @@ final class PassStore: ObservableObject {
     func pass(for id: UUID?) -> AnnualPass? {
         guard let id else { return nil }
         return passes.first { $0.id == id }
-    }
-
-    // MARK: - iCloud sync
-
-    /// Replaces or inserts a pass received from iCloud, together with its
-    /// recorded entries (which sync inside the pass record as JSON).
-    func syncUpsert(_ pass: AnnualPass, visits newVisits: [PassVisit]) {
-        if let index = passes.firstIndex(where: { $0.id == pass.id }) {
-            passes[index] = pass
-        } else {
-            passes.append(pass)
-        }
-        passes.sort { $0.startDate < $1.startDate }
-        visits.removeAll { $0.passId == pass.id }
-        visits.append(contentsOf: newVisits)
-        visits.sort { $0.date > $1.date }
-        savePasses()
-        saveVisits()
-    }
-
-    func syncDelete(id: UUID) {
-        guard let pass = passes.first(where: { $0.id == id }) else { return }
-        deletePass(pass)
     }
 
     // MARK: - Visits (entries)
@@ -129,22 +119,44 @@ final class PassStore: ObservableObject {
 
     private func savePasses() {
         guard let data = try? JSONEncoder().encode(passes) else { return }
-        defaults.set(data, forKey: passesKey)
-        CloudSyncManager.shared.markDirty()
+        try? data.write(to: DataFolderManager.shared.fileURL(passesFilename), options: .atomic)
     }
 
     private func saveVisits() {
         guard let data = try? JSONEncoder().encode(visits) else { return }
-        defaults.set(data, forKey: visitsKey)
-        CloudSyncManager.shared.markDirty()
+        try? data.write(to: DataFolderManager.shared.fileURL(visitsFilename), options: .atomic)
     }
 
     private func load() {
-        if let data = defaults.data(forKey: passesKey),
+        if let data = try? Data(contentsOf: DataFolderManager.shared.fileURL(passesFilename)),
+           let decoded = try? JSONDecoder().decode([AnnualPass].self, from: data) {
+            passes = decoded.sorted { $0.startDate < $1.startDate }
+        } else if let data = defaults.data(forKey: passesKey),
+                  let decoded = try? JSONDecoder().decode([AnnualPass].self, from: data) {
+            // Legacy: passes still in UserDefaults. Migrate once, then drop.
+            passes = decoded.sorted { $0.startDate < $1.startDate }
+            savePasses()
+            defaults.removeObject(forKey: passesKey)
+        }
+        if let data = try? Data(contentsOf: DataFolderManager.shared.fileURL(visitsFilename)),
+           let decoded = try? JSONDecoder().decode([PassVisit].self, from: data) {
+            visits = decoded.sorted { $0.date > $1.date }
+        } else if let data = defaults.data(forKey: visitsKey),
+                  let decoded = try? JSONDecoder().decode([PassVisit].self, from: data) {
+            visits = decoded.sorted { $0.date > $1.date }
+            saveVisits()
+            defaults.removeObject(forKey: visitsKey)
+        }
+    }
+
+    /// Re-reads passes + visits from the data folder. A file that is
+    /// missing leaves that list untouched.
+    func reload() {
+        if let data = try? Data(contentsOf: DataFolderManager.shared.fileURL(passesFilename)),
            let decoded = try? JSONDecoder().decode([AnnualPass].self, from: data) {
             passes = decoded.sorted { $0.startDate < $1.startDate }
         }
-        if let data = defaults.data(forKey: visitsKey),
+        if let data = try? Data(contentsOf: DataFolderManager.shared.fileURL(visitsFilename)),
            let decoded = try? JSONDecoder().decode([PassVisit].self, from: data) {
             visits = decoded.sorted { $0.date > $1.date }
         }

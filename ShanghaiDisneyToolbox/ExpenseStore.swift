@@ -16,9 +16,11 @@ final class ExpenseStore: ObservableObject {
     var currentTripId: UUID?
 
     private let expensesKey = "shanghaiDisneyQueue.expenses"
+    private let expensesFilename = "expenses.json"
     private let budgetKey = "shanghaiDisneyQueue.budget"
     private let defaults = UserDefaults.standard
     private let photoFolder = "ExpensePhotos"
+    private var folderObserver: NSObjectProtocol?
 
     /// Expenses for the given trip. Legacy expenses with tripId == nil are
     /// included for the current trip until migrateUnassigned runs.
@@ -65,7 +67,17 @@ final class ExpenseStore: ObservableObject {
     }
 
     init() {
+        folderObserver = NotificationCenter.default.addObserver(
+            forName: DataFolderManager.folderDidChangeNotification,
+            object: nil, queue: .main
+        ) { [weak self] _ in self?.reload() }
         load()
+    }
+
+    deinit {
+        if let folderObserver {
+            NotificationCenter.default.removeObserver(folderObserver)
+        }
     }
 
     func add(_ expense: Expense) {
@@ -108,32 +120,11 @@ final class ExpenseStore: ObservableObject {
         saveExpenses()
     }
 
-    // MARK: - iCloud sync
-
-    /// Replaces or inserts an expense received from iCloud.
-    func syncUpsert(_ expense: Expense) {
-        if let index = expenses.firstIndex(where: { $0.id == expense.id }) {
-            expenses[index] = expense
-        } else {
-            expenses.append(expense)
-        }
-        expenses.sort { $0.date > $1.date }
-        saveExpenses()
-    }
-
-    func syncDelete(id: UUID) {
-        guard let index = expenses.firstIndex(where: { $0.id == id }) else { return }
-        ImageStore.delete(folder: photoFolder, filename: expenses[index].photoFilename)
-        expenses.remove(at: index)
-        saveExpenses()
-    }
-
-    // MARK: - Persistence (UserDefaults + Codable JSON)
+    // MARK: - Persistence (JSON files in the data folder)
 
     private func saveExpenses() {
         guard let data = try? JSONEncoder().encode(expenses) else { return }
-        defaults.set(data, forKey: expensesKey)
-        CloudSyncManager.shared.markDirty()
+        try? data.write(to: DataFolderManager.shared.fileURL(expensesFilename), options: .atomic)
     }
 
     private func saveBudget() {
@@ -141,12 +132,27 @@ final class ExpenseStore: ObservableObject {
     }
 
     private func load() {
-        if let data = defaults.data(forKey: expensesKey),
+        if let data = try? Data(contentsOf: DataFolderManager.shared.fileURL(expensesFilename)),
            let decoded = try? JSONDecoder().decode([Expense].self, from: data) {
             expenses = decoded.sorted { $0.date > $1.date }
+        } else if let data = defaults.data(forKey: expensesKey),
+                  let decoded = try? JSONDecoder().decode([Expense].self, from: data) {
+            // Legacy: expenses still in UserDefaults. Migrate once, then drop.
+            expenses = decoded.sorted { $0.date > $1.date }
+            saveExpenses()
+            defaults.removeObject(forKey: expensesKey)
         }
         if defaults.object(forKey: budgetKey) != nil {
             budget = defaults.double(forKey: budgetKey)
         }
+    }
+
+    /// Re-reads expenses from the data folder. No-op if the file is
+    /// missing — the in-memory data stays. The budget stays in
+    /// UserDefaults and is never reloaded here.
+    func reload() {
+        guard let data = try? Data(contentsOf: DataFolderManager.shared.fileURL(expensesFilename)),
+              let decoded = try? JSONDecoder().decode([Expense].self, from: data) else { return }
+        expenses = decoded.sorted { $0.date > $1.date }
     }
 }

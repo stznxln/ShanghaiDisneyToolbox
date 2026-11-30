@@ -1,10 +1,10 @@
 import Foundation
 import UIKit
 
-/// Saves check-in / expense photos as JPEG files under Documents.
-/// Folders: "CheckinPhotos", "ExpensePhotos". Photos are also synced
-/// to the user's private iCloud (CloudKit) when iCloud sync is on —
-/// nothing is ever sent to any other server.
+/// Saves check-in / expense photos as JPEG files under the data folder
+/// (see DataFolderManager — the folder the user picked, or Documents).
+/// Folders: "CheckinPhotos", "ExpensePhotos". Photos are never uploaded
+/// anywhere; they only move with the data folder the user chose.
 enum ImageStore {
     static func save(_ image: UIImage, folder: String) -> String? {
         guard let data = image.jpegData(compressionQuality: 0.8) else { return nil }
@@ -31,7 +31,7 @@ enum ImageStore {
     }
 
     private static func folderURL(_ folder: String) -> URL {
-        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        DataFolderManager.shared.folderURL
             .appendingPathComponent(folder, isDirectory: true)
     }
 }

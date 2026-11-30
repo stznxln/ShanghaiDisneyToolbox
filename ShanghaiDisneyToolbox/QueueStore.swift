@@ -13,13 +13,25 @@ final class QueueStore: ObservableObject {
 
     private var timer: Timer?
     private let recordsKey = "shanghaiDisneyQueue.records"
+    private let recordsFilename = "queueRecords.json"
     private let sessionKey = "shanghaiDisneyQueue.currentSession"
     private let defaults = UserDefaults.standard
+    private var folderObserver: NSObjectProtocol?
 
     init() {
+        folderObserver = NotificationCenter.default.addObserver(
+            forName: DataFolderManager.folderDidChangeNotification,
+            object: nil, queue: .main
+        ) { [weak self] _ in self?.reload() }
         load()
         if currentSession != nil {
             startTimer()
+        }
+    }
+
+    deinit {
+        if let folderObserver {
+            NotificationCenter.default.removeObserver(folderObserver)
         }
     }
 
@@ -115,24 +127,6 @@ final class QueueStore: ObservableObject {
         saveRecords()
     }
 
-    // MARK: - iCloud sync
-
-    /// Replaces or inserts a record received from iCloud.
-    func syncUpsert(_ record: QueueRecord) {
-        if let index = records.firstIndex(where: { $0.id == record.id }) {
-            records[index] = record
-        } else {
-            records.insert(record, at: 0)
-        }
-        records.sort { $0.startDate > $1.startDate }
-        saveRecords()
-    }
-
-    func syncDelete(id: UUID) {
-        records.removeAll { $0.id == id }
-        saveRecords()
-    }
-
     // MARK: - Stats
 
     var totalCount: Int { records.count }
@@ -175,8 +169,7 @@ final class QueueStore: ObservableObject {
 
     private func saveRecords() {
         guard let data = try? JSONEncoder().encode(records) else { return }
-        defaults.set(data, forKey: recordsKey)
-        CloudSyncManager.shared.markDirty()
+        try? data.write(to: DataFolderManager.shared.fileURL(recordsFilename), options: .atomic)
     }
 
     private func saveSession() {
@@ -189,13 +182,31 @@ final class QueueStore: ObservableObject {
     }
 
     private func load() {
-        if let data = defaults.data(forKey: recordsKey),
-           let decoded = try? JSONDecoder().decode([QueueRecord].self, from: data) {
-            records = decoded.sorted { $0.startDate > $1.startDate }
-        }
+        loadRecords()
         if let data = defaults.data(forKey: sessionKey),
            let decoded = try? JSONDecoder().decode(QueueSession.self, from: data) {
             currentSession = decoded
+        }
+    }
+
+    /// Re-reads records from the data folder. The queue session is
+    /// per-device and is never reloaded here.
+    func reload() {
+        loadRecords()
+    }
+
+    private func loadRecords() {
+        if let data = try? Data(contentsOf: DataFolderManager.shared.fileURL(recordsFilename)),
+           let decoded = try? JSONDecoder().decode([QueueRecord].self, from: data) {
+            records = decoded.sorted { $0.startDate > $1.startDate }
+            return
+        }
+        // Legacy: records still in UserDefaults. Migrate once, then drop.
+        if let data = defaults.data(forKey: recordsKey),
+           let decoded = try? JSONDecoder().decode([QueueRecord].self, from: data) {
+            records = decoded.sorted { $0.startDate > $1.startDate }
+            saveRecords()
+            defaults.removeObject(forKey: recordsKey)
         }
     }
 }

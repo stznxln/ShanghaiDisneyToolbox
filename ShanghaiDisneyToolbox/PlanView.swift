@@ -125,7 +125,7 @@ struct PlanView: View {
                 }
 
                 Section {
-                    CloudSyncStatusView()
+                    ArchiveFolderView()
                 }
 
                 Section("今日计划") {

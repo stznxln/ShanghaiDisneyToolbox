@@ -19,7 +19,10 @@ final class PlanStore: ObservableObject {
 
     private let planItemsKey = "shanghaiDisneyQueue.plan.items"
     private let checklistKey = "shanghaiDisneyQueue.plan.checklist"
+    private let planItemsFilename = "planItems.json"
+    private let checklistFilename = "checklistItems.json"
     private let defaults = UserDefaults.standard
+    private var folderObserver: NSObjectProtocol?
 
     static let defaultChecklistTitles: [String] = [
         "身份证/门票",
@@ -31,7 +34,17 @@ final class PlanStore: ObservableObject {
     ]
 
     init() {
+        folderObserver = NotificationCenter.default.addObserver(
+            forName: DataFolderManager.folderDidChangeNotification,
+            object: nil, queue: .main
+        ) { [weak self] _ in self?.reload() }
         load()
+    }
+
+    deinit {
+        if let folderObserver {
+            NotificationCenter.default.removeObserver(folderObserver)
+        }
     }
 
     // MARK: - Per-trip views
@@ -121,42 +134,52 @@ final class PlanStore: ObservableObject {
         checklist.removeAll { $0.tripId == tripId }
     }
 
-    // MARK: - iCloud sync
-
-    /// Replaces the plan + checklist items of one trip with the version
-    /// received from iCloud. Items of other trips are untouched. (Plan
-    /// items and checklist items sync inside their Trip record.)
-    func syncReplaceItems(for tripId: UUID, planItems newPlanItems: [PlanItem], checklist newChecklist: [ChecklistItem]) {
-        planItems.removeAll { $0.tripId == tripId }
-        checklist.removeAll { $0.tripId == tripId }
-        planItems.append(contentsOf: newPlanItems)
-        checklist.append(contentsOf: newChecklist)
-    }
-
-    // MARK: - Persistence (UserDefaults + Codable JSON)
+    // MARK: - Persistence (JSON files in the data folder)
 
     private func savePlanItems() {
         guard let data = try? JSONEncoder().encode(planItems) else { return }
-        defaults.set(data, forKey: planItemsKey)
-        CloudSyncManager.shared.markDirty()
+        try? data.write(to: DataFolderManager.shared.fileURL(planItemsFilename), options: .atomic)
     }
 
     private func saveChecklist() {
         guard let data = try? JSONEncoder().encode(checklist) else { return }
-        defaults.set(data, forKey: checklistKey)
-        CloudSyncManager.shared.markDirty()
+        try? data.write(to: DataFolderManager.shared.fileURL(checklistFilename), options: .atomic)
     }
 
     private func load() {
-        if let data = defaults.data(forKey: planItemsKey),
+        if let data = try? Data(contentsOf: DataFolderManager.shared.fileURL(planItemsFilename)),
+           let decoded = try? JSONDecoder().decode([PlanItem].self, from: data) {
+            planItems = decoded
+        } else if let data = defaults.data(forKey: planItemsKey),
+                  let decoded = try? JSONDecoder().decode([PlanItem].self, from: data) {
+            // Legacy: items still in UserDefaults. The didSet on
+            // planItems writes them to the file; then drop the old key.
+            planItems = decoded
+            defaults.removeObject(forKey: planItemsKey)
+        }
+        if let data = try? Data(contentsOf: DataFolderManager.shared.fileURL(checklistFilename)),
+           let decoded = try? JSONDecoder().decode([ChecklistItem].self, from: data) {
+            checklist = decoded
+        } else if let data = defaults.data(forKey: checklistKey),
+                  let decoded = try? JSONDecoder().decode([ChecklistItem].self, from: data) {
+            // Legacy: same migration as plan items, via didSet.
+            checklist = decoded
+            defaults.removeObject(forKey: checklistKey)
+        } else {
+            checklist = Self.defaultChecklistTitles.map { ChecklistItem(title: $0) }
+        }
+    }
+
+    /// Re-reads plan + checklist from the data folder. A file that is
+    /// missing leaves that list untouched.
+    func reload() {
+        if let data = try? Data(contentsOf: DataFolderManager.shared.fileURL(planItemsFilename)),
            let decoded = try? JSONDecoder().decode([PlanItem].self, from: data) {
             planItems = decoded
         }
-        if let data = defaults.data(forKey: checklistKey),
+        if let data = try? Data(contentsOf: DataFolderManager.shared.fileURL(checklistFilename)),
            let decoded = try? JSONDecoder().decode([ChecklistItem].self, from: data) {
             checklist = decoded
-        } else {
-            checklist = Self.defaultChecklistTitles.map { ChecklistItem(title: $0) }
         }
     }
 }

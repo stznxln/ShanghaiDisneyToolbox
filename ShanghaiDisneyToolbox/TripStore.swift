@@ -13,7 +13,9 @@ final class TripStore: ObservableObject {
 
     private let tripsKey = "shanghaiDisneyQueue.trips"
     private let currentTripIdKey = "shanghaiDisneyQueue.currentTripId"
+    private let tripsFilename = "trips.json"
     private let defaults = UserDefaults.standard
+    private var folderObserver: NSObjectProtocol?
 
     var currentTrip: Trip? {
         trips.first { $0.id == currentTripId } ?? trips.first
@@ -32,7 +34,17 @@ final class TripStore: ObservableObject {
     }
 
     init() {
+        folderObserver = NotificationCenter.default.addObserver(
+            forName: DataFolderManager.folderDidChangeNotification,
+            object: nil, queue: .main
+        ) { [weak self] _ in self?.reload() }
         load()
+    }
+
+    deinit {
+        if let folderObserver {
+            NotificationCenter.default.removeObserver(folderObserver)
+        }
     }
 
     // MARK: - CRUD
@@ -68,35 +80,11 @@ final class TripStore: ObservableObject {
         currentTripId = trip.id
     }
 
-    // MARK: - iCloud sync
-
-    /// Replaces or inserts a trip received from iCloud. Does NOT change
-    /// the current trip (unlike addTrip — the other device's selection
-    /// must not yank this device's view around).
-    func syncUpsert(_ trip: Trip) {
-        if let index = trips.firstIndex(where: { $0.id == trip.id }) {
-            trips[index] = trip
-        } else {
-            trips.append(trip)
-        }
-        trips.sort { $0.startDate < $1.startDate }
-        saveTrips()
-    }
-
-    /// Deletes a trip received from iCloud. Refuses the last trip, like
-    /// deleteTrip — there must always be a current trip.
-    @discardableResult
-    func syncDelete(id: UUID) -> Bool {
-        guard let trip = trips.first(where: { $0.id == id }) else { return false }
-        return deleteTrip(trip)
-    }
-
     // MARK: - Persistence + one-time migration
 
     private func saveTrips() {
         guard let data = try? JSONEncoder().encode(trips) else { return }
-        defaults.set(data, forKey: tripsKey)
-        CloudSyncManager.shared.markDirty()
+        try? data.write(to: DataFolderManager.shared.fileURL(tripsFilename), options: .atomic)
     }
 
     private func saveCurrentTripId() {
@@ -109,17 +97,22 @@ final class TripStore: ObservableObject {
     }
 
     private func load() {
+        if let data = try? Data(contentsOf: DataFolderManager.shared.fileURL(tripsFilename)),
+           let decoded = try? JSONDecoder().decode([Trip].self, from: data),
+           !decoded.isEmpty {
+            trips = decoded.sorted { $0.startDate < $1.startDate }
+            loadCurrentTripId()
+            return
+        }
+        // Legacy: trips still in UserDefaults (before the data-folder
+        // move). Migrate them to the file once, then drop the old key.
         if let data = defaults.data(forKey: tripsKey),
            let decoded = try? JSONDecoder().decode([Trip].self, from: data),
            !decoded.isEmpty {
             trips = decoded.sorted { $0.startDate < $1.startDate }
-            if let data = defaults.data(forKey: currentTripIdKey),
-               let savedId = try? JSONDecoder().decode(UUID.self, from: data),
-               trips.contains(where: { $0.id == savedId }) {
-                currentTripId = savedId
-            } else {
-                currentTripId = trips.first?.id
-            }
+            saveTrips()
+            defaults.removeObject(forKey: tripsKey)
+            loadCurrentTripId()
             return
         }
         // First run after the multi-trip upgrade (or a fresh install):
@@ -141,5 +134,28 @@ final class TripStore: ObservableObject {
         currentTripId = defaultTrip.id
         saveTrips()
         saveCurrentTripId()
+    }
+
+    /// Restores the per-device current-trip selection from UserDefaults.
+    /// The selection is per device and never syncs via the folder.
+    private func loadCurrentTripId() {
+        if let data = defaults.data(forKey: currentTripIdKey),
+           let savedId = try? JSONDecoder().decode(UUID.self, from: data),
+           trips.contains(where: { $0.id == savedId }) {
+            currentTripId = savedId
+        } else {
+            currentTripId = trips.first?.id
+        }
+    }
+
+    /// Re-reads trips from the data folder (e.g. after the folder was
+    /// switched, or files synced in from another device). Never creates
+    /// a default trip: if the file is missing, the in-memory data stays.
+    func reload() {
+        guard let data = try? Data(contentsOf: DataFolderManager.shared.fileURL(tripsFilename)),
+              let decoded = try? JSONDecoder().decode([Trip].self, from: data),
+              !decoded.isEmpty else { return }
+        trips = decoded.sorted { $0.startDate < $1.startDate }
+        loadCurrentTripId()
     }
 }

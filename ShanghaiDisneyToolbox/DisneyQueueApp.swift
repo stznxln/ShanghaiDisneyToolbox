@@ -8,7 +8,6 @@ struct DisneyQueueApp: App {
     @StateObject private var expenseStore = ExpenseStore()
     @StateObject private var planStore = PlanStore()
     @StateObject private var passStore = PassStore()
-    @StateObject private var syncManager = CloudSyncManager.shared
 
     var body: some Scene {
         WindowGroup {
@@ -19,7 +18,6 @@ struct DisneyQueueApp: App {
                 .environmentObject(expenseStore)
                 .environmentObject(planStore)
                 .environmentObject(passStore)
-                .environmentObject(syncManager)
         }
     }
 }

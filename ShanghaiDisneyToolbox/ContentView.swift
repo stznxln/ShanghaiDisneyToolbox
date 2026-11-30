@@ -7,7 +7,6 @@ struct ContentView: View {
     @EnvironmentObject private var planStore: PlanStore
     @EnvironmentObject private var expenseStore: ExpenseStore
     @EnvironmentObject private var passStore: PassStore
-    @EnvironmentObject private var syncManager: CloudSyncManager
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -38,25 +37,27 @@ struct ContentView: View {
                 }
         }
         .onAppear(perform: syncTripIds)
-        .onAppear {
-            syncManager.configure(
-                tripStore: tripStore,
-                queueStore: queueStore,
-                collectionStore: collectionStore,
-                expenseStore: expenseStore,
-                planStore: planStore,
-                passStore: passStore
-            )
-            Task { await syncManager.startInitialSync() }
-        }
         .onChange(of: tripStore.currentTripId) { _, _ in
             syncTripIds()
         }
         .onChange(of: scenePhase) { _, newPhase in
             if newPhase == .active {
-                syncManager.syncOnForeground()
+                reloadAllStores()
             }
         }
+    }
+
+    /// Re-reads every store's files from the data folder, so files synced
+    /// in from another device (e.g. via iCloud Drive) show up when the
+    /// app comes back to the foreground. The queue session is per-device
+    /// and is never reloaded.
+    private func reloadAllStores() {
+        tripStore.reload()
+        queueStore.reload()
+        collectionStore.reload()
+        expenseStore.reload()
+        planStore.reload()
+        passStore.reload()
     }
 
     /// Single place that wires the current trip into the per-trip stores.
@@ -438,5 +439,4 @@ struct StatCell: View {
         .environmentObject(PlanStore())
         .environmentObject(TripStore())
         .environmentObject(PassStore())
-        .environmentObject(CloudSyncManager.shared)
 }
