@@ -179,7 +179,7 @@ final class CloudSyncManager: ObservableObject {
             // Re-check every launch: the app may have been re-signed
             // (e.g. moved into LiveContainer) since sync was enabled.
             if Self.hasICloudEntitlement() {
-                container = CKContainer(identifier: containerIdentifier)
+                container = CKContainer(identifier: Self.containerIdentifier)
             } else {
                 isSyncEnabled = false
                 defaults.set(false, forKey: enabledKey)
@@ -254,7 +254,7 @@ final class CloudSyncManager: ObservableObject {
                 return
             }
             if container == nil {
-                container = CKContainer(identifier: containerIdentifier)
+                container = CKContainer(identifier: Self.containerIdentifier)
             }
             isSyncEnabled = true
             defaults.set(true, forKey: enabledKey)
@@ -267,20 +267,16 @@ final class CloudSyncManager: ObservableObject {
         }
     }
 
-    /// Reads this process's own code-signing entitlements (no CloudKit
-    /// touched). True only when the binary carries
+    /// Reads this process's own entitlements via SecTask (iOS-native;
+    /// no CloudKit touched). True only when the binary carries
     /// com.apple.developer.icloud-services containing CloudKit AND
     /// com.apple.developer.icloud-container-identifiers containing our
     /// container id. Anything unreadable counts as not entitled.
+    /// (SecCode is macOS-only and does not exist in iOS's Security
+    /// framework, so it cannot be used here.)
     private static func hasICloudEntitlement() -> Bool {
-        var code: SecCode?
-        guard SecCodeCopySelf(SecCSFlags(), &code) == errSecSuccess,
-              let code else { return false }
-        var info: CFDictionary?
-        guard SecCodeCopySigningInformation(code, SecCSFlags(rawValue: kSecCSSigningInformation), &info) == errSecSuccess,
-              let infoDict = info as? NSDictionary,
-              let entitlements = infoDict[kSecCodeInfoEntitlementsDict] as? [String: Any] else { return false }
-        let services = entitlements["com.apple.developer.icloud-services"]
+        guard let task = SecTaskCreateFromSelf(nil) else { return false }
+        let services = SecTaskCopyValueForEntitlement(task, "com.apple.developer.icloud-services" as CFString)
         let hasService: Bool
         if let list = services as? [String] {
             hasService = list.contains("CloudKit")
@@ -290,10 +286,8 @@ final class CloudSyncManager: ObservableObject {
             hasService = false
         }
         guard hasService else { return false }
-        if let containers = entitlements["com.apple.developer.icloud-container-identifiers"] as? [String] {
-            return containers.contains(containerIdentifier)
-        }
-        return false
+        guard let containers = SecTaskCopyValueForEntitlement(task, "com.apple.developer.icloud-container-identifiers" as CFString) as? [String] else { return false }
+        return containers.contains(containerIdentifier)
     }
 
     // MARK: - Sync cycle
