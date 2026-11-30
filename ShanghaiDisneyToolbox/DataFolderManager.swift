@@ -6,7 +6,10 @@ import SwiftUI
 /// Default is the app's Documents directory. The user can pick another
 /// folder — for example a folder in iCloud Drive, which the system then
 /// syncs to their other devices on the same Apple ID. The choice is
-/// kept as a security-scoped bookmark so it survives relaunches.
+/// kept as a bookmark so it survives relaunches. (On iOS the picked URL
+/// is already security-scoped, so the bookmark is created and resolved
+/// with no special option — .withSecurityScope is macOS-only — and
+/// access is held with startAccessingSecurityScopedResource.)
 ///
 /// This replaces the old cloud sync (removed): no cloud-service code,
 /// no special entitlement, nothing is uploaded by the app itself — the
@@ -55,9 +58,9 @@ final class DataFolderManager: ObservableObject {
         let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         if let data = defaults.data(forKey: bookmarkKey) {
             var stale = false
-            if let url = try? URL(resolvingBookmarkData: data, options: [.withSecurityScope], relativeTo: nil, bookmarkDataIsStale: &stale) {
+            if let url = try? URL(resolvingBookmarkData: data, options: [], relativeTo: nil, bookmarkDataIsStale: &stale) {
                 if stale,
-                   let newData = try? url.bookmarkData(options: [.withSecurityScope], includingResourceValuesForKeys: nil, relativeTo: nil) {
+                   let newData = try? url.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil) {
                     defaults.set(newData, forKey: bookmarkKey)
                 }
                 if url.startAccessingSecurityScopedResource() {
@@ -82,7 +85,7 @@ final class DataFolderManager: ObservableObject {
         guard url != oldFolder else { return }
         // Hold access to the new folder before doing anything with it.
         let newAccess = url.startAccessingSecurityScopedResource()
-        guard let bookmark = try? url.bookmarkData(options: [.withSecurityScope], includingResourceValuesForKeys: nil, relativeTo: nil) else {
+        guard let bookmark = try? url.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil) else {
             if newAccess { url.stopAccessingSecurityScopedResource() }
             return
         }
