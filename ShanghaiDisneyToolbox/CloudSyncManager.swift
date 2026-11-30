@@ -233,6 +233,8 @@ final class CloudSyncManager: ObservableObject {
                 return
             case .couldNotDetermine:
                 throw SyncError.accountUnknown
+            case .temporarilyUnavailable:
+                throw SyncError.accountUnknown
             @unknown default:
                 throw SyncError.accountUnknown
             }
@@ -279,8 +281,8 @@ final class CloudSyncManager: ObservableObject {
                     results.append(record)
                 }
             }
-            guard let cursor else { break }
-            (matchResults, cursor) = try await database.records(continuingMatchFrom: cursor)
+            guard let nextCursor = cursor else { break }
+            (matchResults, cursor) = try await database.records(continuingMatchFrom: nextCursor)
         }
         return results
     }
