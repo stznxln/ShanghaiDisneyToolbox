@@ -4,7 +4,7 @@
 
 工程名、scheme 和产品名是 `ShanghaiDisneyToolbox`，主屏幕显示名是“迪士尼工具箱”，编出的 IPA 是 `ShanghaiDisneyToolbox.ipa`。
 
-**注意：bundle ID 仍是 `com.stznxln.ShanghaiDisneyQueue`，没有改**，这样旧版本 App 里的排队记录、打卡、消费等本地数据升级后还在。UserDefaults 的 key 前缀也仍是 `shanghaiDisneyQueue.*`。这是特意保留的，不要改。
+**注意：bundle ID 已改成 `com.stznxln.ShanghaiDisneyToolbox`**，手机会把它当成一个全新的 App，旧版本 App 里的排队记录、打卡、消费等本地数据不会自动带过来（旧 App 也会继续留在手机上，需要手动删除）。UserDefaults 的 key 前缀仍是 `shanghaiDisneyQueue.*`，只是 key 的名字，没影响。
 
 ## 功能：5 个 Tab
 
@@ -46,7 +46,7 @@
 2. 推代码就会自动触发编译，也可以在 GitHub 的 Actions 页手动点 Run workflow。
 3. 编完在 Actions 那次运行里下载 artifact `unsigned-ipa`，里面就是 `.ipa`。
 
-工程名和 scheme 都是 `ShanghaiDisneyToolbox`，bundle ID 是 `com.stznxln.ShanghaiDisneyQueue`，workflow 里这三项已经填好，不用再改。仓库本身改名（ShanghaiDisneyQueue → ShanghaiDisneyToolbox）需要另外在 GitHub 上操作。
+工程名和 scheme 都是 `ShanghaiDisneyToolbox`，bundle ID 是 `com.stznxln.ShanghaiDisneyToolbox`，workflow 里这三项已经填好，不用再改。仓库本身改名（ShanghaiDisneyQueue → ShanghaiDisneyToolbox）需要另外在 GitHub 上操作。
 
 ## 重要：IPA 是未签名的
 
