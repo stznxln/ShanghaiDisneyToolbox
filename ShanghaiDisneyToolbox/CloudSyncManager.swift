@@ -1,6 +1,7 @@
 import CloudKit
 import CryptoKit
 import Foundation
+import Security
 import SwiftUI
 
 /// iCloud sync (CloudKit private database) — full sync: text + photos.
@@ -10,6 +11,14 @@ import SwiftUI
 /// CloudKit database and merges changes back. With no iCloud account, no
 /// network, or any sync error, the app keeps working locally — sync is
 /// best-effort and never blocks the UI.
+///
+/// Sync is OFF by default and turned on from the 行程 tab. The
+/// CKContainer is created only after the toggle is on AND the binary's
+/// own entitlements carry the iCloud service + container id — creating
+/// one without the entitlement throws an uncaught CKException at init
+/// and kills the app at launch (e.g. a LiveContainer guest signed
+/// without iCloud entitlements). When unentitled, sync stays off and
+/// the status row says so instead of crashing.
 ///
 /// How it works
 /// - Record types (recordName = the model's UUID string): Trip,
@@ -26,8 +35,9 @@ import SwiftUI
 /// - Change detection: the manager keeps a snapshot (per-entity content
 ///   hash + last synced `updatedAt`) in UserDefaults. Stores call
 ///   `markDirty()` from their save methods; uploads are debounced ~2s.
-///   Download runs on launch, on foreground, and from the manual 同步
-///   button. On upload failure the data stays dirty and retries later.
+///   Download runs on launch (only when sync is on), on foreground, and
+///   from the manual 同步 button. On upload failure the data stays dirty
+///   and retries later.
 /// - Photos: uploaded as CKAsset from the local Documents file, and on
 ///   download copied back into the same Documents folder under the same
 ///   UUID filename. A record whose photo file is missing still syncs
@@ -39,6 +49,8 @@ final class CloudSyncManager: ObservableObject {
     static let containerIdentifier = "iCloud.com.stznxln.ShanghaiDisneyToolbox"
 
     enum Status: Equatable {
+        case disabled
+        case notEntitled
         case unknown
         case noAccount
         case restricted
@@ -47,14 +59,21 @@ final class CloudSyncManager: ObservableObject {
         case failed(String)
     }
 
-    @Published private(set) var status: Status = .unknown
+    @Published private(set) var status: Status = .disabled
     @Published private(set) var isSyncing = false
     @Published private(set) var lastSyncDate: Date?
+
+    /// Sync is OFF by default — the user turns it on from the 行程 tab.
+    /// Nothing CloudKit touches the process until then, so an install
+    /// without the iCloud entitlement can never crash at launch.
+    @Published private(set) var isSyncEnabled = false
 
     // MARK: - Status text / icon (Chinese UI)
 
     var statusText: String {
         switch status {
+        case .disabled: "同步已关闭"
+        case .notEntitled: "未获得 iCloud 权限"
         case .unknown: "尚未同步"
         case .noAccount: "未登录 iCloud"
         case .restricted: "iCloud 受限"
@@ -66,6 +85,8 @@ final class CloudSyncManager: ObservableObject {
 
     var statusIcon: String {
         switch status {
+        case .disabled: "icloud.slash"
+        case .notEntitled: "exclamationmark.icloud"
         case .unknown: "icloud"
         case .noAccount: "icloud.slash"
         case .restricted: "exclamationmark.icloud"
@@ -79,6 +100,7 @@ final class CloudSyncManager: ObservableObject {
         switch status {
         case .synced: .green
         case .failed: .red
+        case .notEntitled: .red
         case .syncing: .accentColor
         default: .secondary
         }
@@ -86,6 +108,8 @@ final class CloudSyncManager: ObservableObject {
 
     var statusDetail: String {
         switch status {
+        case .disabled: "打开开关后，在登录同一 Apple ID 的设备间同步"
+        case .notEntitled: "当前签名没有 iCloud 权限，同步不可用"
         case .unknown: "打开 App 时会自动同步"
         case .noAccount: "请在系统设置里登录 iCloud"
         case .restricted: "当前帐号不允许使用 iCloud"
@@ -111,9 +135,15 @@ final class CloudSyncManager: ObservableObject {
     private weak var planStore: PlanStore?
     private weak var passStore: PassStore?
 
-    private let container = CKContainer(identifier: containerIdentifier)
-    private var database: CKDatabase { container.privateCloudDatabase }
+    /// Created only when sync is turned on AND this binary is entitled
+    /// for iCloud. Creating a CKContainer without the entitlement throws
+    /// an uncaught CKException at init — Swift do/catch cannot catch it —
+    /// and kills the app at launch. That is why the container is lazy,
+    /// optional, and never touched while sync is off.
+    private var container: CKContainer?
+    private var database: CKDatabase? { container?.privateCloudDatabase }
     private let defaults = UserDefaults.standard
+    private let enabledKey = "shanghaiDisneyQueue.cloudSync.enabled"
 
     private var configured = false
     private var needsSync = false
@@ -143,6 +173,18 @@ final class CloudSyncManager: ObservableObject {
         loadSnapshot()
         if let last = defaults.object(forKey: lastSyncKey) as? Date {
             lastSyncDate = last
+        }
+        isSyncEnabled = defaults.bool(forKey: enabledKey)
+        if isSyncEnabled {
+            // Re-check every launch: the app may have been re-signed
+            // (e.g. moved into LiveContainer) since sync was enabled.
+            if Self.hasICloudEntitlement() {
+                container = CKContainer(identifier: containerIdentifier)
+            } else {
+                isSyncEnabled = false
+                defaults.set(false, forKey: enabledKey)
+                status = .notEntitled
+            }
         }
     }
 
@@ -178,7 +220,7 @@ final class CloudSyncManager: ObservableObject {
 
     private func markDirtyOnMain() {
         needsSync = true
-        guard configured, !isApplyingRemote else { return }
+        guard configured, isSyncEnabled, !isApplyingRemote else { return }
         scheduleDebouncedSync()
     }
 
@@ -199,12 +241,67 @@ final class CloudSyncManager: ObservableObject {
         syncNow()
     }
 
+    /// Turns sync on/off from the 行程 tab toggle. Turning it on first
+    /// checks the binary's own entitlements — without the iCloud
+    /// entitlement, creating the CKContainer would throw an uncaught
+    /// CKException and kill the app, so sync stays off instead.
+    func setSyncEnabled(_ enabled: Bool) {
+        if enabled {
+            guard Self.hasICloudEntitlement() else {
+                isSyncEnabled = false
+                defaults.set(false, forKey: enabledKey)
+                setStatus(.notEntitled)
+                return
+            }
+            if container == nil {
+                container = CKContainer(identifier: containerIdentifier)
+            }
+            isSyncEnabled = true
+            defaults.set(true, forKey: enabledKey)
+            setStatus(.unknown)
+            syncNow()
+        } else {
+            isSyncEnabled = false
+            defaults.set(false, forKey: enabledKey)
+            setStatus(.disabled)
+        }
+    }
+
+    /// Reads this process's own code-signing entitlements (no CloudKit
+    /// touched). True only when the binary carries
+    /// com.apple.developer.icloud-services containing CloudKit AND
+    /// com.apple.developer.icloud-container-identifiers containing our
+    /// container id. Anything unreadable counts as not entitled.
+    private static func hasICloudEntitlement() -> Bool {
+        var code: SecCode?
+        guard SecCodeCopySelf(SecCSFlags(), &code) == errSecSuccess,
+              let code else { return false }
+        var info: CFDictionary?
+        guard SecCodeCopySigningInformation(code, SecCSFlags(rawValue: kSecCSSigningInformation), &info) == errSecSuccess,
+              let infoDict = info as? NSDictionary,
+              let entitlements = infoDict[kSecCodeInfoEntitlementsDict] as? [String: Any] else { return false }
+        let services = entitlements["com.apple.developer.icloud-services"]
+        let hasService: Bool
+        if let list = services as? [String] {
+            hasService = list.contains("CloudKit")
+        } else if let value = services as? String {
+            hasService = value == "CloudKit"
+        } else {
+            hasService = false
+        }
+        guard hasService else { return false }
+        if let containers = entitlements["com.apple.developer.icloud-container-identifiers"] as? [String] {
+            return containers.contains(containerIdentifier)
+        }
+        return false
+    }
+
     // MARK: - Sync cycle
 
     /// One full cycle: download + apply, then upload. Never throws to the
     /// caller — failures are reported via `status` and retried later.
     func sync() async {
-        guard configured else { return }
+        guard configured, isSyncEnabled, let container else { return }
         if syncInProgress {
             pendingSync = true
             return
@@ -274,7 +371,8 @@ final class CloudSyncManager: ObservableObject {
     private func fetchAllRecords(ofType type: String) async throws -> [CKRecord] {
         var results: [CKRecord] = []
         let query = CKQuery(recordType: type, predicate: NSPredicate(value: true))
-        var (matchResults, cursor) = try await database.records(matching: query)
+        guard let db = database else { throw SyncError.notEntitled }
+        var (matchResults, cursor) = try await db.records(matching: query)
         while true {
             for (_, result) in matchResults {
                 if case .success(let record) = result {
@@ -282,7 +380,7 @@ final class CloudSyncManager: ObservableObject {
                 }
             }
             guard let nextCursor = cursor else { break }
-            (matchResults, cursor) = try await database.records(continuingMatchFrom: nextCursor)
+            (matchResults, cursor) = try await db.records(continuingMatchFrom: nextCursor)
         }
         return results
     }
@@ -459,7 +557,8 @@ final class CloudSyncManager: ObservableObject {
     private func commitUpload(_ batch: UploadBatch) async throws {
         if !batch.recordsToSave.isEmpty || !batch.recordIDsToDelete.isEmpty {
             do {
-                _ = try await database.modifyRecords(
+                guard let db = database else { throw SyncError.notEntitled }
+                _ = try await db.modifyRecords(
                     saving: batch.recordsToSave,
                     deleting: batch.recordIDsToDelete,
                     savePolicy: .allKeys
@@ -880,6 +979,7 @@ final class CloudSyncManager: ObservableObject {
         if let syncError = error as? SyncError {
             switch syncError {
             case .accountUnknown: return "无法确认 iCloud 帐户状态"
+            case .notEntitled: return "未获得 iCloud 权限"
             }
         }
         return "同步失败，请重试"
@@ -910,5 +1010,6 @@ final class CloudSyncManager: ObservableObject {
 
     private enum SyncError: Error {
         case accountUnknown
+        case notEntitled
     }
 }
