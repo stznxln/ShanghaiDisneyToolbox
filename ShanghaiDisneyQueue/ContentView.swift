@@ -1,8 +1,6 @@
 import SwiftUI
 
 struct ContentView: View {
-    @EnvironmentObject private var store: QueueStore
-
     var body: some View {
         TabView {
             QueueListView()
@@ -10,9 +8,19 @@ struct ContentView: View {
                     Label("排队", systemImage: "list.bullet")
                 }
 
-            HistoryView()
+            CollectionView()
                 .tabItem {
-                    Label("已玩记录", systemImage: "clock.arrow.circlepath")
+                    Label("打卡", systemImage: "checkmark.seal")
+                }
+
+            PlanView()
+                .tabItem {
+                    Label("行程", systemImage: "calendar")
+                }
+
+            ExpenseView()
+                .tabItem {
+                    Label("记账", systemImage: "creditcard")
                 }
         }
     }
@@ -22,6 +30,8 @@ struct ContentView: View {
 
 struct QueueListView: View {
     @EnvironmentObject private var store: QueueStore
+    @EnvironmentObject private var collectionStore: CollectionStore
+    @State private var showingHistory = false
 
     var body: some View {
         NavigationStack {
@@ -58,12 +68,21 @@ struct QueueListView: View {
                 }
             }
             .navigationTitle("上海迪士尼排队")
+            .toolbar {
+                Button("记录") {
+                    showingHistory = true
+                }
+            }
+            .sheet(isPresented: $showingHistory) {
+                HistoryView()
+            }
         }
     }
 }
 
 struct AttractionRow: View {
     @EnvironmentObject private var store: QueueStore
+    @EnvironmentObject private var collectionStore: CollectionStore
     let attraction: Attraction
 
     @State private var showingEndConfirm = false
@@ -76,7 +95,7 @@ struct AttractionRow: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(attraction.name)
                     .font(.body)
-                Text(attraction.type)
+                Text("\(attraction.type) · \(attraction.heightRequirement) · \(attraction.thrill) · 约\(attraction.durationMinutes)分钟")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -101,7 +120,7 @@ struct AttractionRow: View {
                 .alert("结束排队？", isPresented: $showingEndConfirm) {
                     Button("取消", role: .cancel) { }
                     Button("结束并保存记录", role: .destructive) {
-                        store.endQueue()
+                        endQueueAndCheckin()
                     }
                 } message: {
                     Text("将保存一条记录：\(attraction.name)，排队 \(DurationFormatter.shortString(from: store.elapsed))。")
@@ -117,12 +136,22 @@ struct AttractionRow: View {
         }
         .contentShape(Rectangle())
     }
+
+    /// Ends the queue and auto-marks the attraction as collected
+    /// (idempotent upsert — an existing photo/note is kept).
+    private func endQueueAndCheckin() {
+        guard let session = store.currentSession else { return }
+        let attraction = session.attraction
+        store.endQueue()
+        collectionStore.checkin(attraction: attraction)
+    }
 }
 
 // MARK: - Queue detail (big timer + end button)
 
 struct QueueDetailView: View {
     @EnvironmentObject private var store: QueueStore
+    @EnvironmentObject private var collectionStore: CollectionStore
     @Environment(\.dismiss) private var dismiss
     let attraction: Attraction
 
@@ -140,7 +169,7 @@ struct QueueDetailView: View {
                     .font(.title2)
                     .bold()
                     .multilineTextAlignment(.center)
-                Text(attraction.type)
+                Text("\(attraction.type) · \(attraction.heightRequirement) · \(attraction.thrill) · 约\(attraction.durationMinutes)分钟")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -166,7 +195,7 @@ struct QueueDetailView: View {
                 .alert("结束排队？", isPresented: $showingEndConfirm) {
                     Button("取消", role: .cancel) { }
                     Button("结束并保存记录", role: .destructive) {
-                        store.endQueue()
+                        endQueueAndCheckin()
                         dismiss()
                     }
                 } message: {
@@ -182,6 +211,13 @@ struct QueueDetailView: View {
         .padding()
         .navigationTitle("排队计时")
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func endQueueAndCheckin() {
+        guard let session = store.currentSession else { return }
+        let attraction = session.attraction
+        store.endQueue()
+        collectionStore.checkin(attraction: attraction)
     }
 }
 
@@ -297,4 +333,7 @@ struct StatCell: View {
 #Preview {
     ContentView()
         .environmentObject(QueueStore())
+        .environmentObject(CollectionStore())
+        .environmentObject(ExpenseStore())
+        .environmentObject(PlanStore())
 }

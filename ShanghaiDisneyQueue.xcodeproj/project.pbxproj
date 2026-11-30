@@ -11,6 +11,14 @@
 		111111111111111111111113 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 111111111111111111111108 /* Models.swift */; };
 		111111111111111111111114 /* QueueStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 111111111111111111111109 /* QueueStore.swift */; };
 		111111111111111111111115 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 111111111111111111111110 /* ContentView.swift */; };
+		222222222222222222222211 /* ImageStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 222222222222222222222201 /* ImageStore.swift */; };
+		222222222222222222222212 /* CollectionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 222222222222222222222202 /* CollectionStore.swift */; };
+		222222222222222222222213 /* ExpenseStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 222222222222222222222203 /* ExpenseStore.swift */; };
+		222222222222222222222214 /* PlanStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 222222222222222222222204 /* PlanStore.swift */; };
+		222222222222222222222215 /* CameraPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 222222222222222222222205 /* CameraPicker.swift */; };
+		222222222222222222222216 /* CollectionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 222222222222222222222206 /* CollectionView.swift */; };
+		222222222222222222222217 /* ExpenseViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 222222222222222222222207 /* ExpenseViews.swift */; };
+		222222222222222222222218 /* PlanView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 222222222222222222222208 /* PlanView.swift */; };
 		111111111111111111111116 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 111111111111111111111111 /* Assets.xcassets */; };
 /* End PBXBuildFile section */
 
@@ -20,6 +28,14 @@
 		111111111111111111111108 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
 		111111111111111111111109 /* QueueStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QueueStore.swift; sourceTree = "<group>"; };
 		111111111111111111111110 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		222222222222222222222201 /* ImageStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageStore.swift; sourceTree = "<group>"; };
+		222222222222222222222202 /* CollectionStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollectionStore.swift; sourceTree = "<group>"; };
+		222222222222222222222203 /* ExpenseStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpenseStore.swift; sourceTree = "<group>"; };
+		222222222222222222222204 /* PlanStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanStore.swift; sourceTree = "<group>"; };
+		222222222222222222222205 /* CameraPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraPicker.swift; sourceTree = "<group>"; };
+		222222222222222222222206 /* CollectionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollectionView.swift; sourceTree = "<group>"; };
+		222222222222222222222207 /* ExpenseViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpenseViews.swift; sourceTree = "<group>"; };
+		222222222222222222222208 /* PlanView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanView.swift; sourceTree = "<group>"; };
 		111111111111111111111111 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -49,6 +65,14 @@
 				111111111111111111111108 /* Models.swift */,
 				111111111111111111111109 /* QueueStore.swift */,
 				111111111111111111111110 /* ContentView.swift */,
+				222222222222222222222201 /* ImageStore.swift */,
+				222222222222222222222202 /* CollectionStore.swift */,
+				222222222222222222222203 /* ExpenseStore.swift */,
+				222222222222222222222204 /* PlanStore.swift */,
+				222222222222222222222205 /* CameraPicker.swift */,
+				222222222222222222222206 /* CollectionView.swift */,
+				222222222222222222222207 /* ExpenseViews.swift */,
+				222222222222222222222208 /* PlanView.swift */,
 				111111111111111111111111 /* Assets.xcassets */,
 			);
 			path = ShanghaiDisneyQueue;
@@ -135,6 +159,14 @@
 				111111111111111111111113 /* Models.swift in Sources */,
 				111111111111111111111114 /* QueueStore.swift in Sources */,
 				111111111111111111111115 /* ContentView.swift in Sources */,
+				222222222222222222222211 /* ImageStore.swift in Sources */,
+				222222222222222222222212 /* CollectionStore.swift in Sources */,
+				222222222222222222222213 /* ExpenseStore.swift in Sources */,
+				222222222222222222222214 /* PlanStore.swift in Sources */,
+				222222222222222222222215 /* CameraPicker.swift in Sources */,
+				222222222222222222222216 /* CollectionView.swift in Sources */,
+				222222222222222222222217 /* ExpenseViews.swift in Sources */,
+				222222222222222222222218 /* PlanView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -272,6 +304,8 @@
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchStoryboardName = "";
+				INFOPLIST_KEY_NSCameraUsageDescription = "拍照记录消费小票或游玩照片，仅保存在本机，不会上传。";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "选择照片作为打卡或消费记录的配图，仅保存在本机，不会上传。";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -298,6 +332,8 @@
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchStoryboardName = "";
+				INFOPLIST_KEY_NSCameraUsageDescription = "拍照记录消费小票或游玩照片，仅保存在本机，不会上传。";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "选择照片作为打卡或消费记录的配图，仅保存在本机，不会上传。";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
