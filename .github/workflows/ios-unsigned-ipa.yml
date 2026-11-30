@@ -29,14 +29,14 @@ on:
   workflow_dispatch:
 
 env:
-  PROJECT_OR_WORKSPACE: "ShanghaiDisneyQueue.xcodeproj"
-  SCHEME: "ShanghaiDisneyQueue"
+  PROJECT_OR_WORKSPACE: "ShanghaiDisneyToolbox.xcodeproj"
+  SCHEME: "ShanghaiDisneyToolbox"
   CONFIGURATION: "Release"
   IS_WORKSPACE: "false"
 
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: xcode-27
     steps:
       - name: Check out code
         uses: actions/checkout@v4
@@ -44,8 +44,7 @@ jobs:
       - name: Select Xcode
         run: |
           ls /Applications | grep -i xcode
-          sudo xcode-select -s /Applications/Xcode_16.4.app/Contents/Developer || \
-            sudo xcode-select -s $(ls -d /Applications/Xcode*.app | head -n 1)/Contents/Developer
+          sudo xcode-select -s /Applications/Xcode_27.1.app/Contents/Developer || sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
           xcodebuild -version
 
       - name: Build .app (unsigned)
