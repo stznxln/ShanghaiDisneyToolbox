@@ -61,7 +61,7 @@ struct QueueRecord: Identifiable, Codable, Hashable {
     }
 }
 
-// MARK: - Check-in (collection: one per attraction, re-check-in updates it)
+// MARK: - Check-in (collection: one per attraction PER TRIP, re-check-in updates it)
 
 struct Checkin: Identifiable, Codable, Hashable {
     let id: UUID
@@ -71,6 +71,8 @@ struct Checkin: Identifiable, Codable, Hashable {
     var note: String
     /// File name under Documents/CheckinPhotos, nil when no photo.
     var photoFilename: String?
+    /// Which trip this check-in belongs to; nil = created before trips existed.
+    var tripId: UUID?
 
     init(
         id: UUID = UUID(),
@@ -78,7 +80,8 @@ struct Checkin: Identifiable, Codable, Hashable {
         land: String,
         date: Date = Date(),
         note: String = "",
-        photoFilename: String? = nil
+        photoFilename: String? = nil,
+        tripId: UUID? = nil
     ) {
         self.id = id
         self.attractionName = attractionName
@@ -86,6 +89,7 @@ struct Checkin: Identifiable, Codable, Hashable {
         self.date = date
         self.note = note
         self.photoFilename = photoFilename
+        self.tripId = tripId
     }
 }
 

@@ -7,7 +7,8 @@ final class QueueStore: ObservableObject {
     /// Updated once per second while queueing, so list rows and the big timer refresh.
     @Published private(set) var now: Date = Date()
     /// Set by ContentView from TripStore.currentTripId. New records are
-    /// stamped with it; nil (legacy) records show under 全部 only.
+    /// stamped with it; legacy records with tripId == nil are migrated to
+    /// the current trip on first appear (see migrateUnassigned).
     var currentTripId: UUID?
 
     private var timer: Timer?
@@ -87,6 +88,30 @@ final class QueueStore: ObservableObject {
     func clearRecords(_ recordsToClear: [QueueRecord]) {
         let ids = Set(recordsToClear.map(\.id))
         records.removeAll { ids.contains($0.id) }
+        saveRecords()
+    }
+
+    /// Records for the given trip. Legacy records with tripId == nil are
+    /// included for the current trip until migrateUnassigned runs.
+    func records(for tripId: UUID?) -> [QueueRecord] {
+        records.filter { $0.tripId == tripId || $0.tripId == nil }
+    }
+
+    /// One-time migration: give every unassigned record the current trip's
+    /// id. Idempotent — after it runs there are no nil tripIds left.
+    func migrateUnassigned(to tripId: UUID?) {
+        guard let tripId else { return }
+        var changed = false
+        for index in records.indices where records[index].tripId == nil {
+            records[index].tripId = tripId
+            changed = true
+        }
+        if changed { saveRecords() }
+    }
+
+    /// Removes all records of a deleted trip.
+    func deleteRecords(for tripId: UUID) {
+        records.removeAll { $0.tripId == tripId }
         saveRecords()
     }
 

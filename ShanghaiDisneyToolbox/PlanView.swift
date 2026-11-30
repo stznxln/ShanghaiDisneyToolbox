@@ -5,6 +5,8 @@ import SwiftUI
 struct PlanView: View {
     @EnvironmentObject private var tripStore: TripStore
     @EnvironmentObject private var planStore: PlanStore
+    @EnvironmentObject private var queueStore: QueueStore
+    @EnvironmentObject private var collectionStore: CollectionStore
     @EnvironmentObject private var passStore: PassStore
     @EnvironmentObject private var expenseStore: ExpenseStore
     @State private var showingAddPlan = false
@@ -203,12 +205,14 @@ struct PlanView: View {
                 Button("删除", role: .destructive) {
                     if let trip = currentTrip {
                         planStore.deleteAllItems(for: trip.id)
+                        queueStore.deleteRecords(for: trip.id)
+                        collectionStore.deleteCheckins(for: trip.id)
                         expenseStore.deleteExpenses(for: trip.id)
                         _ = tripStore.deleteTrip(trip)
                     }
                 }
             } message: {
-                Text("这次出行的计划、清单和消费记录都会一起删掉，这个操作不能撤销。")
+                Text("这次出行的计划、清单、排队记录、打卡和消费记录都会一起删掉，这个操作不能撤销。")
             }
         }
     }

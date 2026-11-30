@@ -4,8 +4,7 @@ import SwiftUI
 /// Multi-trip support: the app used to assume a single trip (one tripDate,
 /// one plan, one budget). Now trips are first-class: each trip has its own
 /// dates, ticket kind, linked annual pass and budget, and the plan,
-/// expenses and queue records are scoped to the current trip.
-/// Check-ins stay global — the collection is a lifetime record.
+/// expenses, queue records and check-ins are scoped to the current trip.
 final class TripStore: ObservableObject {
     @Published private(set) var trips: [Trip] = []
     @Published var currentTripId: UUID? {

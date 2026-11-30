@@ -5,6 +5,7 @@ import SwiftUI
 
 struct CollectionView: View {
     @EnvironmentObject private var collectionStore: CollectionStore
+    @EnvironmentObject private var tripStore: TripStore
     @State private var selectedAttraction: Attraction?
 
     var body: some View {
@@ -13,14 +14,14 @@ struct CollectionView: View {
                 Section {
                     VStack(alignment: .leading, spacing: 8) {
                         HStack {
-                            Text("已打卡 \(collectionStore.collectedCount)/\(collectionStore.totalCount)")
+                            Text("已打卡 \(collectionStore.collectedCount(for: tripStore.currentTripId))/\(collectionStore.totalCount)")
                                 .font(.headline)
                             Spacer()
-                            Text("\(Int(collectionStore.progress * 100))%")
+                            Text("\(Int(collectionStore.progress(for: tripStore.currentTripId) * 100))%")
                                 .font(.headline)
                                 .foregroundStyle(.secondary)
                         }
-                        ProgressView(value: collectionStore.progress)
+                        ProgressView(value: collectionStore.progress(for: tripStore.currentTripId))
                     }
                     .padding()
                     .liquidGlassCard()
@@ -43,7 +44,7 @@ struct CollectionView: View {
                                             .foregroundStyle(.secondary)
                                     }
                                     Spacer()
-                                    if collectionStore.isCollected(attraction.name) {
+                                    if collectionStore.isCollected(attraction.name, for: tripStore.currentTripId) {
                                         Label("已打卡", systemImage: "checkmark.seal.fill")
                                             .font(.caption)
                                             .foregroundStyle(.green)
@@ -67,7 +68,7 @@ struct CollectionView: View {
 
     @ViewBuilder
     private func checkinThumbnail(for attraction: Attraction) -> some View {
-        if let checkin = collectionStore.checkin(for: attraction.name),
+        if let checkin = collectionStore.checkin(for: attraction.name, tripId: tripStore.currentTripId),
            let filename = checkin.photoFilename,
            let image = ImageStore.load(folder: "CheckinPhotos", filename: filename) {
             Image(uiImage: image)
@@ -91,6 +92,7 @@ struct CollectionView: View {
 
 struct CheckinDetailView: View {
     @EnvironmentObject private var collectionStore: CollectionStore
+    @EnvironmentObject private var tripStore: TripStore
     @Environment(\.dismiss) private var dismiss
 
     let attraction: Attraction
@@ -105,7 +107,7 @@ struct CheckinDetailView: View {
     @State private var showingCamera = false
 
     private var isCollected: Bool {
-        collectionStore.isCollected(attraction.name)
+        collectionStore.isCollected(attraction.name, for: tripStore.currentTripId)
     }
 
     /// Image to display: a freshly picked/taken photo wins, otherwise the saved one.
@@ -177,7 +179,7 @@ struct CheckinDetailView: View {
                     .frame(maxWidth: .infinity)
                     if isCollected {
                         Button("取消打卡", role: .destructive) {
-                            collectionStore.removeCheckin(attraction.name)
+                            collectionStore.removeCheckin(attraction.name, for: tripStore.currentTripId)
                             dismiss()
                         }
                         .frame(maxWidth: .infinity)
@@ -192,7 +194,7 @@ struct CheckinDetailView: View {
                 }
             }
             .onAppear {
-                if let existing = collectionStore.checkin(for: attraction.name) {
+                if let existing = collectionStore.checkin(for: attraction.name, tripId: tripStore.currentTripId) {
                     date = existing.date
                     note = existing.note
                     currentPhotoFilename = existing.photoFilename

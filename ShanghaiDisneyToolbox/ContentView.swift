@@ -3,6 +3,7 @@ import SwiftUI
 struct ContentView: View {
     @EnvironmentObject private var tripStore: TripStore
     @EnvironmentObject private var queueStore: QueueStore
+    @EnvironmentObject private var collectionStore: CollectionStore
     @EnvironmentObject private var planStore: PlanStore
     @EnvironmentObject private var expenseStore: ExpenseStore
 
@@ -44,10 +45,19 @@ struct ContentView: View {
     private func syncTripIds() {
         let tripId = tripStore.currentTripId
         queueStore.currentTripId = tripId
+        collectionStore.currentTripId = tripId
         planStore.currentTripId = tripId
         expenseStore.currentTripId = tripId
-        planStore.migrateUnassigned(to: tripId)
-        expenseStore.migrateUnassigned(to: tripId)
+        // Pre-trip records were made when there was only one trip, so they
+        // belong to the first (default) trip — not whichever trip happens
+        // to be selected when the app first launches with this fix. The
+        // migration is idempotent: after it runs once there are no
+        // unassigned records left.
+        let firstTripId = tripStore.trips.first?.id
+        queueStore.migrateUnassigned(to: firstTripId)
+        collectionStore.migrateUnassigned(to: firstTripId)
+        planStore.migrateUnassigned(to: firstTripId)
+        expenseStore.migrateUnassigned(to: firstTripId)
     }
 }
 
@@ -259,12 +269,12 @@ struct HistoryView: View {
         case all = "全部"
     }
 
-    /// Records for the selected scope. Legacy records (tripId == nil) only
-    /// appear under 全部.
+    /// Records for the selected scope. Legacy records (tripId == nil) are
+    /// included under 本次出行 until the migration stamps them to a trip.
     private var filteredRecords: [QueueRecord] {
         switch scope {
         case .currentTrip:
-            return store.records.filter { $0.tripId == tripStore.currentTripId }
+            return store.records(for: tripStore.currentTripId)
         case .all:
             return store.records
         }
@@ -346,7 +356,14 @@ struct HistoryView: View {
                                 .foregroundStyle(.secondary)
                             }
                         }
-                        .onDelete(perform: store.deleteRecord)
+                        .onDelete { offsets in
+                            // Offsets refer to the filtered list, so delete
+                            // by id — deleting by offset from the full
+                            // records array would remove the wrong rows.
+                            for index in offsets {
+                                store.deleteRecord(filteredRecords[index])
+                            }
+                        }
                     }
                 }
             }
