@@ -25,6 +25,8 @@
 		333333333333333333333213 /* PassStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 333333333333333333333203 /* PassStore.swift */; };
 		333333333333333333333214 /* PassViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 333333333333333333333204 /* PassViews.swift */; };
 		333333333333333333333215 /* TripViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 333333333333333333333205 /* TripViews.swift */; };
+		444444444444444444444211 /* CloudSyncManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 444444444444444444444201 /* CloudSyncManager.swift */; };
+		444444444444444444444212 /* CloudSyncStatusView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 444444444444444444444202 /* CloudSyncStatusView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -47,6 +49,9 @@
 		333333333333333333333203 /* PassStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PassStore.swift; sourceTree = "<group>"; };
 		333333333333333333333204 /* PassViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PassViews.swift; sourceTree = "<group>"; };
 		333333333333333333333205 /* TripViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripViews.swift; sourceTree = "<group>"; };
+		444444444444444444444201 /* CloudSyncManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudSyncManager.swift; sourceTree = "<group>"; };
+		444444444444444444444202 /* CloudSyncStatusView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudSyncStatusView.swift; sourceTree = "<group>"; };
+		444444444444444444444203 /* ShanghaiDisneyToolbox.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ShanghaiDisneyToolbox.entitlements; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -88,6 +93,9 @@
 				333333333333333333333203 /* PassStore.swift */,
 				333333333333333333333204 /* PassViews.swift */,
 				333333333333333333333205 /* TripViews.swift */,
+				444444444444444444444201 /* CloudSyncManager.swift */,
+				444444444444444444444202 /* CloudSyncStatusView.swift */,
+				444444444444444444444203 /* ShanghaiDisneyToolbox.entitlements */,
 				111111111111111111111111 /* Assets.xcassets */,
 			);
 			path = ShanghaiDisneyToolbox;
@@ -187,6 +195,8 @@
 				333333333333333333333213 /* PassStore.swift in Sources */,
 				333333333333333333333214 /* PassViews.swift in Sources */,
 				333333333333333333333215 /* TripViews.swift in Sources */,
+				444444444444444444444211 /* CloudSyncManager.swift in Sources */,
+				444444444444444444444212 /* CloudSyncStatusView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -319,6 +329,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
+				CODE_SIGN_ENTITLEMENTS = ShanghaiDisneyToolbox/ShanghaiDisneyToolbox.entitlements;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -348,6 +359,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
+				CODE_SIGN_ENTITLEMENTS = ShanghaiDisneyToolbox/ShanghaiDisneyToolbox.entitlements;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;

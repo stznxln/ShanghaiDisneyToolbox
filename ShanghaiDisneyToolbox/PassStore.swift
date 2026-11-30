@@ -44,6 +44,29 @@ final class PassStore: ObservableObject {
         return passes.first { $0.id == id }
     }
 
+    // MARK: - iCloud sync
+
+    /// Replaces or inserts a pass received from iCloud, together with its
+    /// recorded entries (which sync inside the pass record as JSON).
+    func syncUpsert(_ pass: AnnualPass, visits newVisits: [PassVisit]) {
+        if let index = passes.firstIndex(where: { $0.id == pass.id }) {
+            passes[index] = pass
+        } else {
+            passes.append(pass)
+        }
+        passes.sort { $0.startDate < $1.startDate }
+        visits.removeAll { $0.passId == pass.id }
+        visits.append(contentsOf: newVisits)
+        visits.sort { $0.date > $1.date }
+        savePasses()
+        saveVisits()
+    }
+
+    func syncDelete(id: UUID) {
+        guard let pass = passes.first(where: { $0.id == id }) else { return }
+        deletePass(pass)
+    }
+
     // MARK: - Visits (entries)
 
     func visits(for pass: AnnualPass) -> [PassVisit] {
@@ -107,11 +130,13 @@ final class PassStore: ObservableObject {
     private func savePasses() {
         guard let data = try? JSONEncoder().encode(passes) else { return }
         defaults.set(data, forKey: passesKey)
+        CloudSyncManager.shared.markDirty()
     }
 
     private func saveVisits() {
         guard let data = try? JSONEncoder().encode(visits) else { return }
         defaults.set(data, forKey: visitsKey)
+        CloudSyncManager.shared.markDirty()
     }
 
     private func load() {

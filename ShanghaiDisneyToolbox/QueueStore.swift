@@ -115,6 +115,24 @@ final class QueueStore: ObservableObject {
         saveRecords()
     }
 
+    // MARK: - iCloud sync
+
+    /// Replaces or inserts a record received from iCloud.
+    func syncUpsert(_ record: QueueRecord) {
+        if let index = records.firstIndex(where: { $0.id == record.id }) {
+            records[index] = record
+        } else {
+            records.insert(record, at: 0)
+        }
+        records.sort { $0.startDate > $1.startDate }
+        saveRecords()
+    }
+
+    func syncDelete(id: UUID) {
+        records.removeAll { $0.id == id }
+        saveRecords()
+    }
+
     // MARK: - Stats
 
     var totalCount: Int { records.count }
@@ -158,6 +176,7 @@ final class QueueStore: ObservableObject {
     private func saveRecords() {
         guard let data = try? JSONEncoder().encode(records) else { return }
         defaults.set(data, forKey: recordsKey)
+        CloudSyncManager.shared.markDirty()
     }
 
     private func saveSession() {

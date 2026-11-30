@@ -124,6 +124,10 @@ struct PlanView: View {
                     }
                 }
 
+                Section {
+                    CloudSyncStatusView()
+                }
+
                 Section("今日计划") {
                     if currentPlanItems.isEmpty {
                         Text("还没有计划，点下面“添加项目”把想玩的加进来，上下拖动可以调顺序。")

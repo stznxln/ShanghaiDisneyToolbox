@@ -121,16 +121,30 @@ final class PlanStore: ObservableObject {
         checklist.removeAll { $0.tripId == tripId }
     }
 
+    // MARK: - iCloud sync
+
+    /// Replaces the plan + checklist items of one trip with the version
+    /// received from iCloud. Items of other trips are untouched. (Plan
+    /// items and checklist items sync inside their Trip record.)
+    func syncReplaceItems(for tripId: UUID, planItems newPlanItems: [PlanItem], checklist newChecklist: [ChecklistItem]) {
+        planItems.removeAll { $0.tripId == tripId }
+        checklist.removeAll { $0.tripId == tripId }
+        planItems.append(contentsOf: newPlanItems)
+        checklist.append(contentsOf: newChecklist)
+    }
+
     // MARK: - Persistence (UserDefaults + Codable JSON)
 
     private func savePlanItems() {
         guard let data = try? JSONEncoder().encode(planItems) else { return }
         defaults.set(data, forKey: planItemsKey)
+        CloudSyncManager.shared.markDirty()
     }
 
     private func saveChecklist() {
         guard let data = try? JSONEncoder().encode(checklist) else { return }
         defaults.set(data, forKey: checklistKey)
+        CloudSyncManager.shared.markDirty()
     }
 
     private func load() {

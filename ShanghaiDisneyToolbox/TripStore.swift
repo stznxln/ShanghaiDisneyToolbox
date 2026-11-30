@@ -68,11 +68,35 @@ final class TripStore: ObservableObject {
         currentTripId = trip.id
     }
 
+    // MARK: - iCloud sync
+
+    /// Replaces or inserts a trip received from iCloud. Does NOT change
+    /// the current trip (unlike addTrip — the other device's selection
+    /// must not yank this device's view around).
+    func syncUpsert(_ trip: Trip) {
+        if let index = trips.firstIndex(where: { $0.id == trip.id }) {
+            trips[index] = trip
+        } else {
+            trips.append(trip)
+        }
+        trips.sort { $0.startDate < $1.startDate }
+        saveTrips()
+    }
+
+    /// Deletes a trip received from iCloud. Refuses the last trip, like
+    /// deleteTrip — there must always be a current trip.
+    @discardableResult
+    func syncDelete(id: UUID) -> Bool {
+        guard let trip = trips.first(where: { $0.id == id }) else { return false }
+        return deleteTrip(trip)
+    }
+
     // MARK: - Persistence + one-time migration
 
     private func saveTrips() {
         guard let data = try? JSONEncoder().encode(trips) else { return }
         defaults.set(data, forKey: tripsKey)
+        CloudSyncManager.shared.markDirty()
     }
 
     private func saveCurrentTripId() {

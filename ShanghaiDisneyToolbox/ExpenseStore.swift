@@ -108,11 +108,32 @@ final class ExpenseStore: ObservableObject {
         saveExpenses()
     }
 
+    // MARK: - iCloud sync
+
+    /// Replaces or inserts an expense received from iCloud.
+    func syncUpsert(_ expense: Expense) {
+        if let index = expenses.firstIndex(where: { $0.id == expense.id }) {
+            expenses[index] = expense
+        } else {
+            expenses.append(expense)
+        }
+        expenses.sort { $0.date > $1.date }
+        saveExpenses()
+    }
+
+    func syncDelete(id: UUID) {
+        guard let index = expenses.firstIndex(where: { $0.id == id }) else { return }
+        ImageStore.delete(folder: photoFolder, filename: expenses[index].photoFilename)
+        expenses.remove(at: index)
+        saveExpenses()
+    }
+
     // MARK: - Persistence (UserDefaults + Codable JSON)
 
     private func saveExpenses() {
         guard let data = try? JSONEncoder().encode(expenses) else { return }
         defaults.set(data, forKey: expensesKey)
+        CloudSyncManager.shared.markDirty()
     }
 
     private func saveBudget() {

@@ -127,11 +127,32 @@ final class CollectionStore: ObservableObject {
         save()
     }
 
+    // MARK: - iCloud sync
+
+    /// Replaces or inserts a check-in received from iCloud (matched by
+    /// id, not by attraction — the cloud copy is authoritative here).
+    func syncUpsert(_ checkin: Checkin) {
+        if let index = checkins.firstIndex(where: { $0.id == checkin.id }) {
+            checkins[index] = checkin
+        } else {
+            checkins.append(checkin)
+        }
+        save()
+    }
+
+    func syncDelete(id: UUID) {
+        guard let index = checkins.firstIndex(where: { $0.id == id }) else { return }
+        ImageStore.delete(folder: photoFolder, filename: checkins[index].photoFilename)
+        checkins.remove(at: index)
+        save()
+    }
+
     // MARK: - Persistence (UserDefaults + Codable JSON)
 
     private func save() {
         guard let data = try? JSONEncoder().encode(checkins) else { return }
         defaults.set(data, forKey: checkinsKey)
+        CloudSyncManager.shared.markDirty()
     }
 
     private func load() {

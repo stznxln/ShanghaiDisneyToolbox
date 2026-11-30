@@ -6,6 +6,9 @@ struct ContentView: View {
     @EnvironmentObject private var collectionStore: CollectionStore
     @EnvironmentObject private var planStore: PlanStore
     @EnvironmentObject private var expenseStore: ExpenseStore
+    @EnvironmentObject private var passStore: PassStore
+    @EnvironmentObject private var syncManager: CloudSyncManager
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         TabView {
@@ -35,8 +38,24 @@ struct ContentView: View {
                 }
         }
         .onAppear(perform: syncTripIds)
+        .onAppear {
+            syncManager.configure(
+                tripStore: tripStore,
+                queueStore: queueStore,
+                collectionStore: collectionStore,
+                expenseStore: expenseStore,
+                planStore: planStore,
+                passStore: passStore
+            )
+            Task { await syncManager.startInitialSync() }
+        }
         .onChange(of: tripStore.currentTripId) { _, _ in
             syncTripIds()
+        }
+        .onChange(of: scenePhase) { _, newPhase in
+            if newPhase == .active {
+                syncManager.syncOnForeground()
+            }
         }
     }
 
@@ -419,4 +438,5 @@ struct StatCell: View {
         .environmentObject(PlanStore())
         .environmentObject(TripStore())
         .environmentObject(PassStore())
+        .environmentObject(CloudSyncManager.shared)
 }
