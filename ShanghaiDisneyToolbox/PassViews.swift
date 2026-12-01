@@ -21,7 +21,7 @@ struct PassListView: View {
                     Section {
                         VStack(spacing: 8) {
                             Text("还没有年卡")
-                                .font(.headline)
+                                .font(.parkHeadline)
                             Text("年卡是可选项，没有年卡、日票出行完全不用管它。有年卡的话，在这里添加，可以记录每次入园，算算去几次能回本。")
                                 .font(.subheadline)
                                 .foregroundStyle(.secondary)
@@ -30,6 +30,7 @@ struct PassListView: View {
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 12)
                     }
+                    .parkClearRowBackground()
                 } else {
                     ForEach(passStore.passes) { pass in
                         Button {
@@ -38,6 +39,7 @@ struct PassListView: View {
                             PassCardView(pass: pass)
                         }
                         .buttonStyle(.plain)
+                        .parkClearRowBackground()
                     }
                 }
 
@@ -47,8 +49,11 @@ struct PassListView: View {
                     } label: {
                         Label("添加年卡", systemImage: "plus")
                     }
+                    .buttonStyle(ParkButtonStyle())
                 }
+                .parkClearRowBackground()
             }
+            .parkTab()
             .navigationTitle("年卡")
             .sheet(isPresented: $showingAdd) {
                 AddPassView()
@@ -60,7 +65,62 @@ struct PassListView: View {
     }
 }
 
-// MARK: - Pass card (liquid glass)
+// MARK: - Pass card (theme-park ticket)
+
+/// Ticket outline: rounded rectangle with a circular notch cut out of each
+/// side at the dashed-divider height. The notches are real cutouts in the
+/// shape, so the pastel sky shows through them.
+struct TicketShape: Shape {
+    /// Divider height as a fraction of the card height (0...1).
+    var notchY: CGFloat = 0.48
+    var cornerRadius: CGFloat = 18
+    var notchRadius: CGFloat = 10
+
+    func path(in rect: CGRect) -> Path {
+        let minX = rect.minX
+        let minY = rect.minY
+        let maxX = rect.maxX
+        let maxY = rect.maxY
+        let r = cornerRadius
+        let n = notchRadius
+        let ny = minY + rect.height * notchY
+
+        var path = Path()
+        // Top edge, left to right.
+        path.move(to: CGPoint(x: minX + r, y: minY))
+        path.addLine(to: CGPoint(x: maxX - r, y: minY))
+        path.addArc(center: CGPoint(x: maxX - r, y: minY + r), radius: r, startAngle: .degrees(-90), endAngle: .degrees(0), clockwise: true)
+        // Right edge down to the notch.
+        path.addLine(to: CGPoint(x: maxX, y: ny - n))
+        // Notch: arc dipping into the card (through its left side).
+        path.addArc(center: CGPoint(x: maxX, y: ny), radius: n, startAngle: .degrees(-90), endAngle: .degrees(90), clockwise: false)
+        // Right edge down to the bottom-right corner.
+        path.addLine(to: CGPoint(x: maxX, y: maxY - r))
+        path.addArc(center: CGPoint(x: maxX - r, y: maxY - r), radius: r, startAngle: .degrees(0), endAngle: .degrees(90), clockwise: true)
+        // Bottom edge, right to left.
+        path.addLine(to: CGPoint(x: minX + r, y: maxY))
+        path.addArc(center: CGPoint(x: minX + r, y: maxY - r), radius: r, startAngle: .degrees(90), endAngle: .degrees(180), clockwise: true)
+        // Left edge up to the notch.
+        path.addLine(to: CGPoint(x: minX, y: ny + n))
+        // Notch: arc dipping into the card (through its right side).
+        path.addArc(center: CGPoint(x: minX, y: ny), radius: n, startAngle: .degrees(90), endAngle: .degrees(-90), clockwise: false)
+        // Left edge up to the top-left corner.
+        path.addLine(to: CGPoint(x: minX, y: minY + r))
+        path.addArc(center: CGPoint(x: minX + r, y: minY + r), radius: r, startAngle: .degrees(180), endAngle: .degrees(270), clockwise: true)
+        path.closeSubpath()
+        return path
+    }
+}
+
+/// Horizontal dashed line for the ticket's perforation.
+private struct TicketDividerLine: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: rect.minX, y: rect.midY))
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
+        return path
+    }
+}
 
 struct PassCardView: View {
     @EnvironmentObject private var passStore: PassStore
@@ -78,47 +138,68 @@ struct PassCardView: View {
         let payback = passStore.payback(for: pass)
         let remaining = passStore.daysRemaining(for: pass)
         let expired = passStore.isExpired(pass)
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(pass.typeName)
-                        .font(.headline)
-                        .foregroundStyle(.primary)
-                    if !pass.holderName.isEmpty {
-                        Text(pass.holderName)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(pass.typeName)
+                            .font(.parkHeadline)
+                            .foregroundStyle(ParkTheme.ink)
+                        if !pass.holderName.isEmpty {
+                            Text(pass.holderName)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
                     }
+                    Spacer()
+                    Text("¥\(Int(pass.price))")
+                        .font(.parkHeadline)
+                        .foregroundStyle(ParkTheme.ink)
                 }
-                Spacer()
-                Text("¥\(Int(pass.price))")
-                    .font(.headline)
-                    .foregroundStyle(.primary)
-            }
-            Text("\(dateFormatter.string(from: pass.startDate)) — \(dateFormatter.string(from: pass.endDate))")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            HStack(spacing: 16) {
-                Text(expired ? "已过期" : "剩余 \(remaining) 天")
-                    .font(.caption)
-                    .foregroundStyle(expired ? .red : (remaining < 30 ? .red : .secondary))
-                Text("已入园 \(count) 次")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                Text("每次约 ¥\(Int(passStore.averageCostPerVisit(for: pass)))")
+                Text("\(dateFormatter.string(from: pass.startDate)) — \(dateFormatter.string(from: pass.endDate))")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
-            ProgressView(value: min(1, payback.value / max(1, pass.price))) {
-                Text(payback.brokenEven
-                     ? "已回本（入园价值 ¥\(Int(payback.value))）"
-                     : "回本进度 ¥\(Int(payback.value)) / ¥\(Int(pass.price))")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+            .padding([.horizontal, .top])
+            .padding(.bottom, 12)
+
+            TicketDividerLine()
+                .stroke(ParkTheme.ink.opacity(0.3), style: StrokeStyle(lineWidth: 1, dash: [5, 4]))
+                .frame(height: 1)
+                .padding(.horizontal, 20)
+
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 16) {
+                    Text(expired ? "已过期" : "剩余 \(remaining) 天")
+                        .font(.caption)
+                        .foregroundStyle(expired ? .red : (remaining < 30 ? .red : .secondary))
+                    Text("已入园 \(count) 次")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Text("每次约 ¥\(Int(passStore.averageCostPerVisit(for: pass)))")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                ProgressView(value: min(1, payback.value / max(1, pass.price))) {
+                    Text(payback.brokenEven
+                         ? "已回本（入园价值 ¥\(Int(payback.value))）"
+                         : "回本进度 ¥\(Int(payback.value)) / ¥\(Int(pass.price))")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
             }
+            .padding()
         }
-        .padding()
-        .liquidGlassCard()
+        .background {
+            TicketShape()
+                .fill(
+                    LinearGradient(
+                        colors: [ParkTheme.skyTop, ParkTheme.skyMid],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+        }
     }
 }
 
@@ -243,6 +324,7 @@ struct AddVisitView: View {
                             showingDuplicateAlert = true
                         }
                     }
+                    .buttonStyle(ParkButtonStyle())
                     .frame(maxWidth: .infinity)
                 }
             }
@@ -340,6 +422,7 @@ struct AddPassView: View {
                     Button(existingPass == nil ? "添加年卡" : "保存修改") {
                         savePass()
                     }
+                    .buttonStyle(ParkButtonStyle())
                     .frame(maxWidth: .infinity)
                     .disabled(!canSave)
                 }

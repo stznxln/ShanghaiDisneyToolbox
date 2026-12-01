@@ -27,6 +27,10 @@
 		333333333333333333333215 /* TripViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 333333333333333333333205 /* TripViews.swift */; };
 		555555555555555555555211 /* DataFolderManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 555555555555555555555201 /* DataFolderManager.swift */; };
 		555555555555555555555212 /* ArchiveFolderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 555555555555555555555202 /* ArchiveFolderView.swift */; };
+		666666666666666666666211 /* ParkTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 666666666666666666666201 /* ParkTheme.swift */; };
+		666666666666666666666212 /* CastleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 666666666666666666666202 /* CastleView.swift */; };
+		666666666666666666666213 /* SparkleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 666666666666666666666203 /* SparkleView.swift */; };
+		666666666666666666666214 /* CelebrationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 666666666666666666666204 /* CelebrationView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -51,6 +55,10 @@
 		333333333333333333333205 /* TripViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripViews.swift; sourceTree = "<group>"; };
 		555555555555555555555201 /* DataFolderManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DataFolderManager.swift; sourceTree = "<group>"; };
 		555555555555555555555202 /* ArchiveFolderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArchiveFolderView.swift; sourceTree = "<group>"; };
+		666666666666666666666201 /* ParkTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ParkTheme.swift; sourceTree = "<group>"; };
+		666666666666666666666202 /* CastleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CastleView.swift; sourceTree = "<group>"; };
+		666666666666666666666203 /* SparkleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SparkleView.swift; sourceTree = "<group>"; };
+		666666666666666666666204 /* CelebrationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CelebrationView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -94,6 +102,10 @@
 				333333333333333333333205 /* TripViews.swift */,
 				555555555555555555555201 /* DataFolderManager.swift */,
 				555555555555555555555202 /* ArchiveFolderView.swift */,
+				666666666666666666666201 /* ParkTheme.swift */,
+				666666666666666666666202 /* CastleView.swift */,
+				666666666666666666666203 /* SparkleView.swift */,
+				666666666666666666666204 /* CelebrationView.swift */,
 				111111111111111111111111 /* Assets.xcassets */,
 			);
 			path = ShanghaiDisneyToolbox;
@@ -195,6 +207,10 @@
 				333333333333333333333215 /* TripViews.swift in Sources */,
 				555555555555555555555211 /* DataFolderManager.swift in Sources */,
 				555555555555555555555212 /* ArchiveFolderView.swift in Sources */,
+				666666666666666666666211 /* ParkTheme.swift in Sources */,
+				666666666666666666666212 /* CastleView.swift in Sources */,
+				666666666666666666666213 /* SparkleView.swift in Sources */,
+				666666666666666666666214 /* CelebrationView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

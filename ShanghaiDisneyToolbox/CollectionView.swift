@@ -15,20 +15,29 @@ struct CollectionView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         HStack {
                             Text("已打卡 \(collectionStore.collectedCount(for: tripStore.currentTripId))/\(collectionStore.totalCount)")
-                                .font(.headline)
+                                .font(.parkHeadline)
                             Spacer()
                             Text("\(Int(collectionStore.progress(for: tripStore.currentTripId) * 100))%")
-                                .font(.headline)
+                                .font(.parkHeadline)
                                 .foregroundStyle(.secondary)
                         }
-                        ProgressView(value: collectionStore.progress(for: tripStore.currentTripId))
+                        // One star per attraction: gold when collected.
+                        HStack(spacing: 3) {
+                            ForEach(0..<collectionStore.totalCount, id: \.self) { index in
+                                let collected = index < collectionStore.collectedCount(for: tripStore.currentTripId)
+                                Image(systemName: collected ? "star.fill" : "star")
+                                    .font(.system(size: 11))
+                                    .foregroundStyle(collected ? ParkTheme.gold : ParkTheme.ink.opacity(0.25))
+                            }
+                        }
                     }
                     .padding()
                     .liquidGlassCard()
                 }
+                .parkClearRowBackground()
 
                 ForEach(AttractionData.lands, id: \.self) { land in
-                    Section(land) {
+                    Section {
                         ForEach(AttractionData.attractions(in: land)) { attraction in
                             Button {
                                 selectedAttraction = attraction
@@ -55,10 +64,18 @@ struct CollectionView: View {
                                     }
                                 }
                             }
+                            .listRowBackground(
+                                collectionStore.isCollected(attraction.name, for: tripStore.currentTripId)
+                                    ? ParkTheme.landTint(for: land).opacity(0.55)
+                                    : Color.white.opacity(0.5)
+                            )
                         }
+                    } header: {
+                        ParkLandHeader(land: land)
                     }
                 }
             }
+            .parkTab()
             .navigationTitle("打卡收集")
             .sheet(item: $selectedAttraction) { attraction in
                 CheckinDetailView(attraction: attraction)
@@ -78,11 +95,11 @@ struct CollectionView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 8))
         } else {
             RoundedRectangle(cornerRadius: 8)
-                .fill(Color.secondary.opacity(0.15))
+                .fill(ParkTheme.landTint(for: attraction.land))
                 .frame(width: 44, height: 44)
                 .overlay {
                     Image(systemName: "photo")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(ParkTheme.landColor(for: attraction.land))
                 }
         }
     }
@@ -176,6 +193,7 @@ struct CheckinDetailView: View {
                     Button(isCollected ? "更新打卡" : "打卡") {
                         saveCheckin()
                     }
+                    .buttonStyle(ParkButtonStyle())
                     .frame(maxWidth: .infinity)
                     if isCollected {
                         Button("取消打卡", role: .destructive) {
@@ -220,6 +238,7 @@ struct CheckinDetailView: View {
     }
 
     private func saveCheckin() {
+        let isNew = !isCollected
         var filename = currentPhotoFilename
         if photoRemoved, let old = filename {
             ImageStore.delete(folder: "CheckinPhotos", filename: old)
@@ -232,6 +251,9 @@ struct CheckinDetailView: View {
             filename = ImageStore.save(image, folder: "CheckinPhotos")
         }
         collectionStore.checkin(attraction: attraction, date: date, note: note, photoFilename: filename)
+        if isNew {
+            NotificationCenter.default.post(name: .parkCelebration, object: nil)
+        }
         dismiss()
     }
 }

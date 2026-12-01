@@ -50,22 +50,33 @@ struct ExpenseView: View {
                             budgetText = String(Int(currentBudget))
                             showingBudgetAlert = true
                         }
+                        .buttonStyle(ParkButtonStyle())
                         .frame(maxWidth: .infinity)
                     }
                     .padding(.vertical, 4)
                     .liquidGlassCard()
                 }
+                .parkClearRowBackground()
 
                 Section("按分类") {
                     ForEach(ExpenseCategory.allCases, id: \.self) { category in
                         let total = expenseStore.totalByCategory(category, for: tripStore.currentTripId)
                         if total > 0 {
-                            HStack {
+                            HStack(spacing: 12) {
+                                ZStack {
+                                    Circle()
+                                        .fill(ParkTheme.categoryColor(for: category).opacity(0.25))
+                                        .frame(width: 34, height: 34)
+                                    Image(systemName: ParkTheme.categoryIcon(for: category))
+                                        .font(.system(size: 15, weight: .semibold))
+                                        .foregroundStyle(ParkTheme.categoryColor(for: category))
+                                }
                                 Text(category.rawValue)
                                 Spacer()
                                 Text("¥\(Int(total))")
                                     .font(.system(.body, design: .monospaced))
                             }
+                            .parkRowBackground()
                         }
                     }
                 }
@@ -83,11 +94,13 @@ struct ExpenseView: View {
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 12)
                     }
+                    .parkClearRowBackground()
                 } else {
                     ForEach(groupedExpenses, id: \.day) { group in
                         Section(dayFormatter.string(from: group.day)) {
                             ForEach(group.items) { expense in
                                 ExpenseRow(expense: expense)
+                                    .parkRowBackground()
                             }
                             .onDelete { offsets in
                                 for index in offsets {
@@ -98,6 +111,7 @@ struct ExpenseView: View {
                     }
                 }
             }
+            .parkTab()
             .navigationTitle("记账")
             .toolbar {
                 Button {
@@ -139,6 +153,15 @@ struct ExpenseRow: View {
                     .scaledToFill()
                     .frame(width: 44, height: 44)
                     .clipShape(RoundedRectangle(cornerRadius: 8))
+            } else {
+                ZStack {
+                    Circle()
+                        .fill(ParkTheme.categoryColor(for: expense.category).opacity(0.25))
+                        .frame(width: 44, height: 44)
+                    Image(systemName: ParkTheme.categoryIcon(for: expense.category))
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(ParkTheme.categoryColor(for: expense.category))
+                }
             }
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
@@ -154,7 +177,7 @@ struct ExpenseRow: View {
                         .font(.caption)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
-                        .background(Color.secondary.opacity(0.15))
+                        .background(ParkTheme.categoryColor(for: expense.category).opacity(0.2))
                         .clipShape(Capsule())
                     Text(expense.locationType)
                         .font(.caption)
@@ -286,6 +309,7 @@ struct AddExpenseView: View {
                     Button("保存") {
                         saveExpense()
                     }
+                    .buttonStyle(ParkButtonStyle())
                     .frame(maxWidth: .infinity)
                     .disabled(!canSave)
                 }

@@ -75,22 +75,37 @@ struct PlanView: View {
                             }
                         }
                     }
+                    .parkClearRowBackground()
 
                     if let trip = currentTrip {
                         VStack(alignment: .leading, spacing: 8) {
+                            CastleSilhouette()
+                                .frame(height: 64)
+                                .frame(maxWidth: .infinity)
                             HStack {
                                 Text(dateFormatter.string(from: trip.startDate))
                                 if let end = trip.endDate, !Calendar.current.isDate(end, inSameDayAs: trip.startDate) {
                                     Text("— \(dateFormatter.string(from: end))")
                                 }
                                 Spacer()
-                                if let days = tripStore.daysUntilTrip {
-                                    Text(days == 0 ? "就是今天！" : "距出发 \(days) 天")
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                }
                             }
                             .font(.subheadline)
+                            if let days = tripStore.daysUntilTrip {
+                                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                                    if days == 0 {
+                                        Text("就是今天！")
+                                            .font(.parkTitle)
+                                            .foregroundStyle(ParkTheme.ink)
+                                    } else {
+                                        Text("\(days)")
+                                            .font(.parkBigNumber(44))
+                                            .foregroundStyle(ParkTheme.accent)
+                                        Text("天后出发")
+                                            .font(.parkHeadline)
+                                            .foregroundStyle(ParkTheme.ink)
+                                    }
+                                }
+                            }
                             HStack(spacing: 12) {
                                 Text(trip.ticketKind == .dayTicket ? "日票" : "年卡")
                                     .font(.caption)
@@ -121,17 +136,20 @@ struct PlanView: View {
                         }
                         .padding()
                         .liquidGlassCard()
+                        .parkClearRowBackground()
                     }
                 }
 
                 Section {
                     ArchiveFolderView()
                 }
+                .parkClearRowBackground()
 
                 Section("今日计划") {
                     if currentPlanItems.isEmpty {
                         Text("还没有计划，点下面“添加项目”把想玩的加进来，上下拖动可以调顺序。")
                             .foregroundStyle(.secondary)
+                            .parkClearRowBackground()
                     } else {
                         ForEach(currentPlanItems) { item in
                             HStack {
@@ -151,6 +169,7 @@ struct PlanView: View {
                                 }
                                 Spacer()
                             }
+                            .parkRowBackground()
                         }
                         .onMove { source, destination in
                             planStore.movePlan(currentPlanItems, from: source, to: destination)
@@ -164,6 +183,8 @@ struct PlanView: View {
                     } label: {
                         Label("添加项目", systemImage: "plus")
                     }
+                    .buttonStyle(ParkButtonStyle())
+                    .parkClearRowBackground()
                 }
 
                 Section("出发清单") {
@@ -180,6 +201,7 @@ struct PlanView: View {
                                 .strikethrough(item.done)
                             Spacer()
                         }
+                        .parkRowBackground()
                     }
                     .onDelete { offsets in
                         planStore.deleteChecklist(currentChecklist, at: offsets)
@@ -192,8 +214,10 @@ struct PlanView: View {
                         }
                         .disabled(newChecklistTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     }
+                    .parkRowBackground()
                 }
             }
+            .parkTab()
             .navigationTitle("行程")
             .toolbar {
                 EditButton()
@@ -237,7 +261,7 @@ struct AddPlanItemSheet: View {
         NavigationStack {
             List {
                 ForEach(AttractionData.lands, id: \.self) { land in
-                    Section(land) {
+                    Section {
                         ForEach(AttractionData.attractions(in: land)) { attraction in
                             Button {
                                 planStore.addToPlan(attraction: attraction)
@@ -260,10 +284,14 @@ struct AddPlanItemSheet: View {
                                 }
                             }
                             .disabled(planStore.isInPlan(attraction.name))
+                            .parkRowBackground()
                         }
+                    } header: {
+                        ParkLandHeader(land: land)
                     }
                 }
             }
+            .parkTab()
             .navigationTitle("添加项目")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

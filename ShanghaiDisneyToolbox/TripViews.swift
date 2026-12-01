@@ -89,6 +89,7 @@ struct TripFormView: View {
                     Button(existingTrip == nil ? "新建出行" : "保存修改") {
                         saveTrip()
                     }
+                    .buttonStyle(ParkButtonStyle())
                     .frame(maxWidth: .infinity)
                     .disabled(!canSave)
                 }

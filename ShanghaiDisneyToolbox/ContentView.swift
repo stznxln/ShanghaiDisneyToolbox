@@ -8,6 +8,7 @@ struct ContentView: View {
     @EnvironmentObject private var expenseStore: ExpenseStore
     @EnvironmentObject private var passStore: PassStore
     @Environment(\.scenePhase) private var scenePhase
+    @State private var showCelebration = false
 
     var body: some View {
         TabView {
@@ -35,6 +36,19 @@ struct ContentView: View {
                 .tabItem {
                     Label("年卡", systemImage: "ticket")
                 }
+        }
+        .toolbarBackground(Color.white.opacity(0.65), for: .tabBar)
+        .overlay {
+            if showCelebration {
+                CelebrationView()
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .parkCelebration)) { _ in
+            showCelebration = true
+            Task {
+                try? await Task.sleep(for: .seconds(1.4))
+                showCelebration = false
+            }
         }
         .onAppear(perform: syncTripIds)
         .onChange(of: tripStore.currentTripId) { _, _ in
@@ -101,7 +115,7 @@ struct QueueListView: View {
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                                 Text(session.attraction.name)
-                                    .font(.headline)
+                                    .font(.parkHeadline)
                                 Text(DurationFormatter.string(from: store.elapsed))
                                     .font(.system(size: 34, weight: .bold, design: .monospaced))
                                     .contentTransition(.numericText())
@@ -110,18 +124,23 @@ struct QueueListView: View {
                                     .foregroundStyle(.secondary)
                             }
                             .padding(.vertical, 4)
+                            .liquidGlassCard()
                         }
+                        .parkClearRowBackground()
                     }
                 }
 
                 ForEach(AttractionData.lands, id: \.self) { land in
-                    Section(land) {
+                    Section {
                         ForEach(AttractionData.attractions(in: land)) { attraction in
                             AttractionRow(attraction: attraction)
                         }
+                    } header: {
+                        ParkLandHeader(land: land)
                     }
                 }
             }
+            .parkTab()
             .navigationTitle("上海迪士尼排队")
             .toolbar {
                 Button("记录") {
@@ -146,7 +165,11 @@ struct AttractionRow: View {
     private var canStart: Bool { !store.isQueueing }
 
     var body: some View {
-        HStack {
+        HStack(spacing: 10) {
+            Circle()
+                .fill(ParkTheme.landColor(for: attraction.land))
+                .frame(width: 9, height: 9)
+
             VStack(alignment: .leading, spacing: 4) {
                 Text(attraction.name)
                     .font(.body)
@@ -158,13 +181,22 @@ struct AttractionRow: View {
             Spacer()
 
             if isCurrent {
-                VStack(alignment: .trailing, spacing: 4) {
-                    Text(DurationFormatter.string(from: store.elapsed))
-                        .font(.system(.body, design: .monospaced, weight: .semibold))
-                        .foregroundStyle(.red)
-                    Text("排队中")
-                        .font(.caption)
-                        .foregroundStyle(.red)
+                HStack(spacing: 8) {
+                    ParkProgressRing(
+                        progress: store.elapsed / (120 * 60),
+                        color: ParkTheme.landColor(for: attraction.land)
+                    )
+                    VStack(alignment: .trailing, spacing: 4) {
+                        Text(DurationFormatter.string(from: store.elapsed))
+                            .font(.system(.body, design: .monospaced, weight: .semibold))
+                            .foregroundStyle(.red)
+                        HStack(spacing: 4) {
+                            PulsingDot(color: ParkTheme.landColor(for: attraction.land))
+                            Text("排队中")
+                                .font(.caption)
+                                .foregroundStyle(.red)
+                        }
+                    }
                 }
                 Button("停止并保存") {
                     showingEndConfirm = true
@@ -184,12 +216,13 @@ struct AttractionRow: View {
                 Button(canStart ? "开始排队" : "排队中") {
                     store.startQueue(for: attraction)
                 }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
+                .buttonStyle(ParkButtonStyle())
+                .opacity(canStart ? 1 : 0.45)
                 .disabled(!canStart)
             }
         }
         .contentShape(Rectangle())
+        .parkRowBackground()
     }
 
     /// Ends the queue and auto-marks the attraction as collected
@@ -197,8 +230,12 @@ struct AttractionRow: View {
     private func endQueueAndCheckin() {
         guard let session = store.currentSession else { return }
         let attraction = session.attraction
+        let isNew = !collectionStore.isCollected(attraction.name)
         store.endQueue()
         collectionStore.checkin(attraction: attraction)
+        if isNew {
+            NotificationCenter.default.post(name: .parkCelebration, object: nil)
+        }
     }
 }
 
@@ -221,8 +258,7 @@ struct QueueDetailView: View {
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                 Text(attraction.name)
-                    .font(.title2)
-                    .bold()
+                    .font(.parkTitle)
                     .multilineTextAlignment(.center)
                 Text("\(attraction.type) · \(attraction.heightRequirement) · \(attraction.thrill) · 约\(attraction.durationMinutes)分钟")
                     .font(.caption)
@@ -264,6 +300,7 @@ struct QueueDetailView: View {
             Spacer()
         }
         .padding()
+        .parkBackground()
         .navigationTitle("排队计时")
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -271,8 +308,12 @@ struct QueueDetailView: View {
     private func endQueueAndCheckin() {
         guard let session = store.currentSession else { return }
         let attraction = session.attraction
+        let isNew = !collectionStore.isCollected(attraction.name)
         store.endQueue()
         collectionStore.checkin(attraction: attraction)
+        if isNew {
+            NotificationCenter.default.post(name: .parkCelebration, object: nil)
+        }
     }
 }
 
@@ -332,6 +373,7 @@ struct HistoryView: View {
                         }
                     }
                     .pickerStyle(.segmented)
+                    .parkRowBackground()
                     HStack(spacing: 0) {
                         StatCell(title: "玩了", value: "\(totalCount)", unit: "个项目")
                         Divider()
@@ -341,13 +383,14 @@ struct HistoryView: View {
                         Divider()
                         StatCell(title: "最长一次", value: DurationFormatter.shortString(from: longestDuration), unit: "")
                     }
+                    .parkRowBackground()
                 }
 
                 if filteredRecords.isEmpty {
                     Section {
                         VStack(spacing: 8) {
                             Text("还没有已玩记录")
-                                .font(.headline)
+                                .font(.parkHeadline)
                             Text("去“排队”页选一个项目，开始排队，排到后点“结束排队”，这里就会出现记录。")
                                 .font(.subheadline)
                                 .foregroundStyle(.secondary)
@@ -356,6 +399,7 @@ struct HistoryView: View {
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 12)
                     }
+                    .parkClearRowBackground()
                 } else {
                     Section("全部记录（按时间倒序）") {
                         ForEach(filteredRecords) { record in
@@ -375,6 +419,7 @@ struct HistoryView: View {
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                             }
+                            .parkRowBackground()
                         }
                         .onDelete { offsets in
                             // Offsets refer to the filtered list, so delete
@@ -387,6 +432,7 @@ struct HistoryView: View {
                     }
                 }
             }
+            .parkTab()
             .navigationTitle("已玩记录")
             .toolbar {
                 if !filteredRecords.isEmpty {
