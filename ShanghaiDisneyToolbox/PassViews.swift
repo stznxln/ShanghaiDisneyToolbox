@@ -4,6 +4,7 @@ import SwiftUI
 
 struct PassListView: View {
     @EnvironmentObject private var passStore: PassStore
+    @ObservedObject private var themeManager = ThemeManager.shared
     @State private var showingAdd = false
     @State private var selectedPass: AnnualPass?
 
@@ -194,7 +195,7 @@ struct PassCardView: View {
             TicketShape()
                 .fill(
                     LinearGradient(
-                        colors: [ParkTheme.skyTop, ParkTheme.skyMid],
+                        colors: [ParkTheme.palette.ticketTop, ParkTheme.palette.ticketBottom],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     )

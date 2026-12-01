@@ -8,6 +8,7 @@ struct ContentView: View {
     @EnvironmentObject private var expenseStore: ExpenseStore
     @EnvironmentObject private var passStore: PassStore
     @Environment(\.scenePhase) private var scenePhase
+    @ObservedObject private var themeManager = ThemeManager.shared
     @State private var showCelebration = false
 
     var body: some View {
@@ -37,7 +38,8 @@ struct ContentView: View {
                     Label("年卡", systemImage: "ticket")
                 }
         }
-        .toolbarBackground(Color.white.opacity(0.65), for: .tabBar)
+        .toolbarBackground(ParkTheme.tabBarTint, for: .tabBar)
+        .preferredColorScheme(ParkTheme.isDark ? .dark : .light)
         .overlay {
             if showCelebration {
                 CelebrationView()
@@ -100,6 +102,7 @@ struct ContentView: View {
 struct QueueListView: View {
     @EnvironmentObject private var store: QueueStore
     @EnvironmentObject private var collectionStore: CollectionStore
+    @ObservedObject private var themeManager = ThemeManager.shared
     @State private var showingHistory = false
 
     var body: some View {

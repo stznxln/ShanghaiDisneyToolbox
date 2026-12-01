@@ -9,6 +9,7 @@ struct PlanView: View {
     @EnvironmentObject private var collectionStore: CollectionStore
     @EnvironmentObject private var passStore: PassStore
     @EnvironmentObject private var expenseStore: ExpenseStore
+    @ObservedObject private var themeManager = ThemeManager.shared
     @State private var showingAddPlan = false
     @State private var showingTripForm = false
     @State private var editingTrip: Trip?
@@ -111,7 +112,7 @@ struct PlanView: View {
                                     .font(.caption)
                                     .padding(.horizontal, 8)
                                     .padding(.vertical, 3)
-                                    .background(Color.accentColor.opacity(0.15))
+                                    .background(ParkTheme.accent.opacity(0.25))
                                     .clipShape(Capsule())
                                 if let passId = trip.passId,
                                    let pass = passStore.pass(for: passId) {
@@ -142,6 +143,11 @@ struct PlanView: View {
 
                 Section {
                     ArchiveFolderView()
+                }
+                .parkClearRowBackground()
+
+                Section("主题") {
+                    ThemePickerView()
                 }
                 .parkClearRowBackground()
 

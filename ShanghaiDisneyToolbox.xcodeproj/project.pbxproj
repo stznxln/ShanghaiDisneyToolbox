@@ -31,6 +31,8 @@
 		666666666666666666666212 /* CastleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 666666666666666666666202 /* CastleView.swift */; };
 		666666666666666666666213 /* SparkleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 666666666666666666666203 /* SparkleView.swift */; };
 		666666666666666666666214 /* CelebrationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 666666666666666666666204 /* CelebrationView.swift */; };
+		777777777777777777777211 /* FireworksView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 777777777777777777777201 /* FireworksView.swift */; };
+		777777777777777777777212 /* ThemePickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 777777777777777777777202 /* ThemePickerView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -59,6 +61,8 @@
 		666666666666666666666202 /* CastleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CastleView.swift; sourceTree = "<group>"; };
 		666666666666666666666203 /* SparkleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SparkleView.swift; sourceTree = "<group>"; };
 		666666666666666666666204 /* CelebrationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CelebrationView.swift; sourceTree = "<group>"; };
+		777777777777777777777201 /* FireworksView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FireworksView.swift; sourceTree = "<group>"; };
+		777777777777777777777202 /* ThemePickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemePickerView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -106,6 +110,8 @@
 				666666666666666666666202 /* CastleView.swift */,
 				666666666666666666666203 /* SparkleView.swift */,
 				666666666666666666666204 /* CelebrationView.swift */,
+				777777777777777777777201 /* FireworksView.swift */,
+				777777777777777777777202 /* ThemePickerView.swift */,
 				111111111111111111111111 /* Assets.xcassets */,
 			);
 			path = ShanghaiDisneyToolbox;
@@ -211,6 +217,8 @@
 				666666666666666666666212 /* CastleView.swift in Sources */,
 				666666666666666666666213 /* SparkleView.swift in Sources */,
 				666666666666666666666214 /* CelebrationView.swift in Sources */,
+				777777777777777777777211 /* FireworksView.swift in Sources */,
+				777777777777777777777212 /* ThemePickerView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

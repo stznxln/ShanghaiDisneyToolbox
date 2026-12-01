@@ -51,10 +51,12 @@ struct CastleShape: Shape {
     }
 }
 
-/// Decorative castle silhouette for headers. Low-opacity lavender by default.
+/// Decorative castle silhouette for headers. Color/opacity follow the
+/// active theme (lavender 0.30 for 梦幻童话， light lavender 0.45 for
+/// 烟花之夜， sky blue 0.35 for 活力乐园).
 struct CastleSilhouette: View {
-    var color: Color = ParkTheme.accent
-    var opacity: Double = 0.30
+    var color: Color = ParkTheme.castleColor
+    var opacity: Double = ParkTheme.castleOpacity
 
     var body: some View {
         CastleShape()

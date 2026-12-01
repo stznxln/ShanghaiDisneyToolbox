@@ -6,6 +6,7 @@ import SwiftUI
 struct ExpenseView: View {
     @EnvironmentObject private var expenseStore: ExpenseStore
     @EnvironmentObject private var tripStore: TripStore
+    @ObservedObject private var themeManager = ThemeManager.shared
     @State private var showingAdd = false
     @State private var showingBudgetAlert = false
     @State private var budgetText = ""

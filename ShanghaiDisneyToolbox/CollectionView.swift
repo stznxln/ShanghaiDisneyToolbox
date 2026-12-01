@@ -6,6 +6,7 @@ import SwiftUI
 struct CollectionView: View {
     @EnvironmentObject private var collectionStore: CollectionStore
     @EnvironmentObject private var tripStore: TripStore
+    @ObservedObject private var themeManager = ThemeManager.shared
     @State private var selectedAttraction: Attraction?
 
     var body: some View {
@@ -67,7 +68,7 @@ struct CollectionView: View {
                             .listRowBackground(
                                 collectionStore.isCollected(attraction.name, for: tripStore.currentTripId)
                                     ? ParkTheme.landTint(for: land).opacity(0.55)
-                                    : Color.white.opacity(0.5)
+                                    : ParkTheme.cardBackground
                             )
                         }
                     } header: {
